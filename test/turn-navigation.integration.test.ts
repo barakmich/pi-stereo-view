@@ -43,10 +43,9 @@ async function run(name: string, scenario: "navigation" | "settings", preference
   const cwd = await mkdtemp(path.resolve("tmp/turn-navigation-"));
   const agent = await mkdtemp(path.resolve("tmp/turn-navigation-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, hideThinkingBlock: false, compaction: { enabled: false } }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, hideThinkingBlock: false, compaction: { enabled: false } }, stereoView: {
       mode: "split", side: "left", chatWidth: 60, layout: "columns", chatHeight: null, zoom: null, showTimestamps: true, ...preferences,
-    }));
+    } }));
     const result = await new PiIntegrationTest({
       testName: name, artifactsDir, cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

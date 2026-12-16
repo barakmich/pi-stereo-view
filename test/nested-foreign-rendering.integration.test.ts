@@ -12,8 +12,7 @@ test.each([false, true])("shows an independent call tree with its original opaqu
   const cwd = await mkdtemp(path.resolve("tmp/nested-foreign-"));
   const agent = await mkdtemp(path.resolve("tmp/nested-foreign-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ layout: "columns", side: "left", chatWidth: 45, compactTools }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { layout: "columns", side: "left", chatWidth: 45, compactTools } }));
     const session = SessionManager.create(cwd, cwd);
     session.appendMessage({ role: "user", content: "Run fixture", timestamp: Date.now() });
     for (const phase of ["live", "resume"] as const) {

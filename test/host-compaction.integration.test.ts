@@ -18,12 +18,11 @@ async function run(mode: "bolt" | "unknown") {
   const cwd = await mkdtemp(path.resolve("tmp/host-compaction-"));
   const agent = await mkdtemp(path.resolve("tmp/host-compaction-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{
     packages: [path.resolve(".")], quietStartup: true, hideThinkingBlock: false,
-  }));
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  }, stereoView: {
     side: "left", chatWidth, layout: "columns", chatHeight: null, showTimestamps: false, showCopyButtons: false,
-  }));
+  } }));
   const result = await new PiIntegrationTest({
     testName: `host-compaction-${mode}`, artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/startup-host.sh"), isolateUserResources: false,

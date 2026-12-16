@@ -34,10 +34,9 @@ test("toggles saved timestamps from mouse and command settings and adapts tinted
   const cwd = await mkdtemp(path.resolve("tmp/display-"));
   const agent = await mkdtemp(path.resolve("tmp/display-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: {
     mode: "split", side: "left", chatWidth: 40, layout: "rows", chatHeight: null,
-  }));
+  } }));
   const run = (name: string, controls: boolean) => new PiIntegrationTest({
     testName: name, artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -95,7 +94,7 @@ test("toggles saved timestamps from mouse and command settings and adapts tinted
   expect(blue.b).toBeGreaterThan(blue.r);
   expect(blue.b).toBeGreaterThan(blue.g);
   expect(headerBackground(frames.light, "Activity")).not.toEqual(headerBackground(frames.expanded, "Activity"));
-  const saved = JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8"));
+  const saved = JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8")).stereoView;
   expect(saved.showTimestamps).toBe(false);
   expect(saved.layout).toBe("rows");
   expect(saved.side).toBe("right");

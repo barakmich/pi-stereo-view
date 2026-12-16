@@ -20,8 +20,7 @@ test("groups a verified local forwarding alias with its source while foreign too
   ];
   const asTool = (call: typeof calls[number]) => toolCall({ id: call.id, name: call.name, arguments: { tag: call.tag } });
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, hideThinkingBlock: false }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ layout: "rows", side: "left", chatWidth: null, chatHeight: 14, compactTools: true }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, hideThinkingBlock: false }, stereoView: { layout: "rows", side: "left", chatWidth: null, chatHeight: 14, compactTools: true } }));
     const result = await new PiIntegrationTest({
       testName: "compact-aliases", artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -98,8 +97,7 @@ test("keeps an opened singleton visible when a later verified alias forms its gr
     { id: "singleton-second", name: aliasNames.local, tag: "L938" },
   ];
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ layout: "rows", side: "left", chatWidth: null, chatHeight: 14, compactTools: true }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { layout: "rows", side: "left", chatWidth: null, chatHeight: 14, compactTools: true } }));
     const result = await new PiIntegrationTest({
       testName: "compact-singleton", artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

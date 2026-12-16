@@ -28,9 +28,8 @@ for (const layout of ["columns", "rows"] as const) for (const thinking of [true,
     const saved = { side: "right", chatWidth, layout, chatHeight: 12, showTimestamps: false, showCopyButtons: true };
     try {
       await writeFile(path.join(agent, "settings.json"), JSON.stringify({
-        packages: [path.resolve(".")], quietStartup: true, hideThinkingBlock: false,
+        packages: [path.resolve(".")], quietStartup: true, hideThinkingBlock: false, stereoView: saved,
       }));
-      await writeFile(path.join(agent, "transcript.json"), JSON.stringify(saved));
       // Fill the manual row height before streaming, so a content-sized pane cannot hide a size regression.
       const prompt = Array.from({ length: 20 }, (_, index) => `User context line ${index + 1}`).join("\n") + "\nSTREAM USER 1";
       const result = await new PiIntegrationTest({
@@ -98,7 +97,7 @@ for (const layout of ["columns", "rows"] as const) for (const thinking of [true,
       expect(combined.lines.join("\n")).toContain("ANSWER 2 FINISHED");
       if (thinking) expect(combined.lines.join("\n")).toContain("REASONING 2 FINISHED");
       expect(frames.at(-1)?.phase).toBe("restored");
-      expect(JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8"))).toEqual({ ...saved, showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
+      expect(JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8"))).toEqual({ ...saved, showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
         turns: false, turnClock: false, turnStripe: "off", turnBackground: false, turnSeparator: false, turnClockMix: 10, turnStripeMix: 8, turnBackgroundMix: 5, turnHoverMix: 5, turnHoverColor: "turn", turnHover: false, goTo: "off", piWindows: "inline" });
     } finally {
       await Promise.all([cwd, agent].map(directory => rm(directory, { recursive: true, force: true })));

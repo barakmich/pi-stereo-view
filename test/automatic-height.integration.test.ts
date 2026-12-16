@@ -15,12 +15,11 @@ test.each(["left", "right"])("grows to half the history, then scrolls, and keeps
   const cwd = await mkdtemp(path.resolve("tmp/automatic-height-"));
   const agent = await mkdtemp(path.resolve("tmp/automatic-height-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-  const file = path.join(agent, "transcript.json");
-  await writeFile(file, JSON.stringify({
+  const file = path.join(agent, "settings.json");
+  await writeFile(file, JSON.stringify({ quietStartup: true, stereoView: {
     mode: "split", layout: "rows", side, chatWidth: 40,
     chatHeight: side === "right" ? null : undefined, zoom: null, showTimestamps: true,
-  }));
+  } }));
   const answer = Array.from({ length: 60 }, (_, index) => "Height line " + index).join("\n");
   const run = (phase: string, rows: number) => new PiIntegrationTest({
     testName: "automatic-height-" + side + "-" + phase, artifactsDir: path.resolve("tmp/test-runs"), cwd,

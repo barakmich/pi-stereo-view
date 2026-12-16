@@ -12,8 +12,7 @@ test.each(["combined", "maximize", "inline"] as const)("opens Pi's own windows b
   const cwd = await mkdtemp(path.resolve("tmp/pi-windows-"));
   const agent = await mkdtemp(path.resolve("tmp/pi-windows-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ side: "left", chatWidth: CHAT_WIDTH, piWindows }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { side: "left", chatWidth: CHAT_WIDTH, piWindows } }));
     await new PiIntegrationTest({
       testName: "pi-windows-" + piWindows, artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

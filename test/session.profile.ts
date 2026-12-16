@@ -18,9 +18,8 @@ test.skipIf(!session)("profiles streaming over a saved session", async () => {
   const cwd = await mkdtemp(path.resolve("tmp/session-profile-"));
   const agent = await mkdtemp(path.resolve("tmp/session-profile-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, hideThinkingBlock: false, fullscreenScrollbar: "always", compaction: { enabled: false } }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ side: "left", chatWidth: 90, layout: "columns", chatHeight: null,
-      showTimestamps: true, showCopyButtons: true, compactTools: process.env.PROFILE_COMPACT !== "0" }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, hideThinkingBlock: false, fullscreenScrollbar: "always", compaction: { enabled: false } }, stereoView: { side: "left", chatWidth: 90, layout: "columns", chatHeight: null,
+      showTimestamps: true, showCopyButtons: true, compactTools: process.env.PROFILE_COMPACT !== "0" } }));
     // The copied header must name an existing cwd, or Pi asks where to continue.
     const [header, ...entries] = (await readFile(session!, "utf8")).split("\n");
     const copy = path.join(cwd, "session.jsonl");

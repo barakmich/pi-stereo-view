@@ -397,7 +397,7 @@ export class TranscriptLayout {
       durations: () => this.preferences.showToolDurations,
       usage: () => this.preferences.showModelUsage,
     };
-    const index = new NativeContentIndex(document, this.nested, () => this.preferences.nestedTree, metrics.usage);
+    const index = new NativeContentIndex(document, this.nested, () => this.preferences.nestedTree, metrics.usage, () => this.conversationTools());
     this.index = index;
     // With turns off, every turn setting keeps its value but nothing marks, highlights or jumps.
     const on = (): boolean => this.preferences.turns;
@@ -1064,6 +1064,14 @@ export class TranscriptLayout {
   private get paneHeadersVisible(): boolean {
     const mode = this.preferences.showPaneHeaders;
     return mode === "auto" ? this.autoPaneHeaders : mode;
+  }
+
+  /** The conversation-tool set, rebuilt only when the saved list changes identity. */
+  private conversationToolSet?: { list: string[]; set: ReadonlySet<string> };
+  private conversationTools(): ReadonlySet<string> {
+    const list = this.preferences.conversationTools;
+    if (!this.conversationToolSet || this.conversationToolSet.list !== list) this.conversationToolSet = { list, set: new Set(list) };
+    return this.conversationToolSet.set;
   }
 
   private minimumPaneHeight(): number {

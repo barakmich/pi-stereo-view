@@ -34,10 +34,9 @@ test.each(["columns", "rows"] as const)("omits invisible image tools without los
     await mkdir(probe);
     await writeFile(path.join(probe, "package.json"), JSON.stringify({ name: "unrelated-visibility-probe", pi: { extensions: ["probe.ts"] } }));
     await writeFile(path.join(probe, "probe.ts"), `export { default } from ${JSON.stringify(path.resolve("test/fixtures/invisible-tool-probe.ts"))};\n`);
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, packages: [path.resolve("."), probe] }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, packages: [path.resolve("."), probe] }, stereoView: {
       mode: "split", side: "left", chatWidth: 60, layout, chatHeight: 20, zoom: null, showTimestamps: true,
-    }));
+    } }));
     const session = SessionManager.create(cwd, cwd);
     for (const phase of ["live", "resume"] as const) {
       const name = `invisible-tools-${layout}-${phase}`;

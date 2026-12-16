@@ -14,10 +14,9 @@ test.each([[false, "parent", true], [true, "parent", true], [false, "codemode", 
   const cwd = await mkdtemp(path.resolve("tmp/nested-activity-"));
   const agent = await mkdtemp(path.resolve("tmp/nested-activity-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: {
       layout: "columns", side: "left", chatWidth: 45, showTimestamps: false, compactTools, nestedTree,
-    }));
+    } }));
     const session = SessionManager.create(cwd, cwd);
     session.appendMessage({ role: "user", content: "SAVED-USER-82", timestamp: Date.now() });
     for (const phase of ["live", "resume"] as const) {

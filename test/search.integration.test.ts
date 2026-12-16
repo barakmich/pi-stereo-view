@@ -23,10 +23,9 @@ test.each(["columns", "rows"] as const)("searches Conversation with keyboard and
   const cwd = await mkdtemp(path.resolve("tmp/search-"));
   const agent = await mkdtemp(path.resolve("tmp/search-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: {
     mode: "split", side: "left", chatWidth: 45, layout, chatHeight: null, zoom: null, showTimestamps: true,
-  }));
+  } }));
   const manager = SessionManager.create(cwd, cwd);
   manager.appendMessage({ role: "user", content: "deployment runtime ready", timestamp: Date.now() - 10_000 });
   manager.appendMessage(savedAssistant([{ type: "text", text: "OLDER OCCURRENCE CONTEXT" }]));
@@ -97,10 +96,9 @@ test.each(["columns", "rows"] as const)("reveals saved Activity matches and keep
   const cwd = await mkdtemp(path.resolve("tmp/search-activity-"));
   const agent = await mkdtemp(path.resolve("tmp/search-activity-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, hideThinkingBlock: true }));
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, hideThinkingBlock: true }, stereoView: {
     mode: "split", side: "left", chatWidth: 45, layout, chatHeight: null, zoom: null, showTimestamps: true,
-  }));
+  } }));
   await writeFile(path.join(agent, "keybindings.json"), JSON.stringify({ "tui.altScreen.search": "ctrl+f" }));
   const manager = SessionManager.create(cwd, cwd);
   const branch = manager.appendMessage({ role: "user", content: "deployment runtime ready\nЗапуск рабочего завершён", timestamp: Date.now() });
@@ -168,10 +166,9 @@ test.each(["columns", "rows"] as const)("keeps an inline result visible at minim
   const cwd = await mkdtemp(path.resolve("tmp/search-resize-"));
   const agent = await mkdtemp(path.resolve("tmp/search-resize-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: {
     mode: "split", side: "left", chatWidth: 24, layout, chatHeight: 4, zoom: null, showTimestamps: false,
-  }));
+  } }));
   const result = await new PiIntegrationTest({
     testName: "search-resize-" + layout, artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -195,16 +192,15 @@ test.each(["columns", "rows"] as const)("keeps an inline result visible at minim
   expect(clean(observation.frames.fallback).join("\n")).not.toContain("Search:");
   expect(clean(observation.frames.restored).join("\n")).not.toContain("Search:");
   expect(observation.draft).toBe("RESIZE UNSENT DRAFTx");
-  expect(JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8"))).toMatchObject({ chatWidth: 24, chatHeight: 4 });
+  expect(JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8"))).toMatchObject({ chatWidth: 24, chatHeight: 4 });
 });
 test("drops old search state on reload and branch changes, then keeps an older result visible while streaming", async () => {
   const cwd = await mkdtemp(path.resolve("tmp/search-lifecycle-"));
   const agent = await mkdtemp(path.resolve("tmp/search-lifecycle-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: {
     mode: "split", side: "left", chatWidth: 45, layout: "columns", chatHeight: null, zoom: null, showTimestamps: true,
-  }));
+  } }));
   await writeFile(path.join(agent, "keybindings.json"), JSON.stringify({ "tui.altScreen.search": "ctrl+f" }));
   const manager = SessionManager.create(cwd, cwd);
   const common = manager.appendMessage({ role: "user", content: "COMMON MESSAGE", timestamp: Date.now() });

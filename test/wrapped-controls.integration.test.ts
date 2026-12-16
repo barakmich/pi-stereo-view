@@ -8,8 +8,7 @@ test("keeps all toolbar buttons whole and clickable in a narrow terminal", async
   const cwd = await mkdtemp(path.resolve("tmp/wrapped-controls-"));
   const agent = await mkdtemp(path.resolve("tmp/wrapped-controls-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ side: "left", chatWidth: null, buttonStyle: "text" }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { side: "left", chatWidth: null, buttonStyle: "text" } }));
     const result = await new PiIntegrationTest({
       testName: "wrapped-controls", artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

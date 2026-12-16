@@ -38,10 +38,9 @@ async function withDisplayChrome(check: (file: string, run: (phase: Phase) => Pr
   try {
     const agent = path.join(cwd, "agent");
     await mkdir(agent);
-    const file = path.join(agent, "transcript.json");
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, hideThinkingBlock: false }));
+    const file = path.join(agent, "settings.json");
     // Saved arrangement overrides. The launcher supplies the visible, icon-button baseline.
-    await writeFile(file, JSON.stringify({ side: "left", chatWidth: 44, showTimestamps: false, showCopyButtons: false }));
+    await writeFile(file, JSON.stringify({ quietStartup: true, hideThinkingBlock: false, stereoView: { side: "left", chatWidth: 44, showTimestamps: false, showCopyButtons: false } }));
     const session = seedHistory(cwd);
     const run = async (phase: Phase): Promise<Frames> => {
       const name = `display-chrome-${phase}`;

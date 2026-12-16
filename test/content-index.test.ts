@@ -1,6 +1,7 @@
 import { Container, Spacer, Text, stripTerminalSequences, type Component } from "@earendil-works/pi-tui";
 import { expect, test } from "vitest";
 import { NativeContentIndex } from "../src/content.ts";
+import { NestedCalls } from "../src/nested-calls.ts";
 
 class ToolExecutionComponent extends Text {
   toolName = "write";
@@ -386,4 +387,21 @@ test("projects a settled Pi-Bolt reply after Pi-Bolt releases its native childre
   expect(visible(chat.component as Container)).not.toContain("SETTLED REASONING");
   expect(visible(activity.component as Container)).toContain("SETTLED REASONING");
   expect(visible(activity.component as Container)).not.toContain("SETTLED ANSWER");
+});
+
+test("a tool named in the conversation settings keeps its card in the Conversation pane", () => {
+  const source = new Container();
+  source.addChild(new Container());
+  source.addChild(new Container());
+  const history = new Container();
+  const ask = new ToolExecutionComponent("ASK RECEIPT", 0, 0);
+  ask.toolName = "ask_user_question";
+  history.addChild(ask);
+  source.addChild(history);
+  expect(new NativeContentIndex(source).entries("activity").map(entry => entry.source)).toContain(ask);
+  const conversation = new NativeContentIndex(source, new NestedCalls(), () => true, () => false, () => new Set(["ask_user_question"]));
+  const chat = conversation.entries("chat");
+  expect(chat.map(entry => entry.source)).toContain(ask);
+  expect(conversation.entries("activity").map(entry => entry.source)).not.toContain(ask);
+  expect(chat.find(entry => entry.source === ask)?.search(80).label).toBe("ask_user_question");
 });

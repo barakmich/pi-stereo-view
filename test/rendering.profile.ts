@@ -64,12 +64,11 @@ test.each(modes)("profiles native rendering in %s", async mode => {
   const agent = await mkdtemp(path.resolve("tmp/render-profile-agent-"));
   const artifact = path.join(output, mode);
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, hideThinkingBlock: false, fullscreenScrollbar: scrollbar, compaction: { enabled: false } }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, hideThinkingBlock: false, fullscreenScrollbar: scrollbar, compaction: { enabled: false } }, stereoView: {
       mode: "split", side: "left", chatWidth: Math.floor((width - 1) * 0.35),
       layout: mode === "rows" ? "rows" : "columns", chatHeight: null, zoom: null, showTimestamps: true, compactTools: compact,
       ...turnSettings, turnHover: hover, goTo: "clock",
-    }));
+    } }));
     const manager = SessionManager.create(cwd, cwd);
     const at = Date.parse("2026-01-01T10:00:00Z");
     for (let index = 0; index < size; index++) {

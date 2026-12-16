@@ -12,11 +12,10 @@ test("compact Activity groups label images returned by Pi's read tool", async ()
   try {
     await copyFile(path.resolve("assets/logo-icon.png"), path.join(cwd, "picture.png"));
     await writeFile(path.join(cwd, "notes.txt"), "TEXT-FIXTURE\n");
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: {
       mode: "split", side: "left", chatWidth: 40, layout: "columns", chatHeight: null, zoom: null, showTimestamps: false,
       compactTools: true, groupTools: true, streamTools: false,
-    }));
+    } }));
     const result = await new PiIntegrationTest({
       testName: "image-label", artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

@@ -16,9 +16,8 @@ test.each(["columns", "rows"])("scrolls a held selection at both edges without d
   const testName = "selection-scroll-" + layout;
   const artifact = path.resolve("tmp/test-runs", testName);
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, fullscreenCopyOnSelect: false }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ mode: "split", side: "left", chatWidth: 45,
-      layout, chatHeight: 12, zoom: null, showTimestamps: true }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, fullscreenCopyOnSelect: false }, stereoView: { mode: "split", side: "left", chatWidth: 45,
+      layout, chatHeight: 12, zoom: null, showTimestamps: true } }));
     const result = await new PiIntegrationTest({
       testName, artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

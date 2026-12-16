@@ -27,10 +27,10 @@ test("live execution and resumed split history show only recorded metrics when e
     session.appendMessage(response([{ type: "toolCall", id: "legacy", name: "read", arguments: { path: "LEGACY-PATH" } }], 4321, "toolUse"));
     session.appendMessage({ role: "toolResult", toolCallId: "legacy", toolName: "read", content: [{ type: "text", text: "Legacy body" }], isError: false, timestamp: at });
     const run = async (phase: "live" | "resume" | "disabled", enabled: boolean) => {
-      await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+      await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, stereoView: {
         layout: "columns", side: "left", chatWidth: 46, showTimestamps: phase !== "resume", compactTools: true,
         groupTools: false, showToolDurations: enabled, showModelUsage: enabled,
-      }));
+      } }));
       const capture = path.join(cwd, phase + ".json");
       const result = await new PiIntegrationTest({
         testName: `recorded-metrics-${phase}`, artifactsDir: path.resolve("tmp/test-runs"), cwd,

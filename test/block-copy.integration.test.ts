@@ -26,10 +26,9 @@ test.each([
   const cwd = await mkdtemp(path.resolve("tmp/block-copy-"));
   const agent = await mkdtemp(path.resolve("tmp/block-copy-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, fullscreenCopyOnSelect: false, hideThinkingBlock: false }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, fullscreenCopyOnSelect: false, hideThinkingBlock: false }, stereoView: {
       mode: "split", side: "left", chatWidth: 70, layout, chatHeight: 19, zoom: null, showTimestamps,
-    }));
+    } }));
     const result = await new PiIntegrationTest({
       testName: `block-copy-${clipboardFailure ? "failure" : layout}`, artifactsDir, cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

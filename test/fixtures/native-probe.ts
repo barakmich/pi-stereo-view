@@ -183,7 +183,7 @@ export default function nativeProbe(pi: ExtensionAPI): void {
       await writeFile(path.join(ctx.cwd, "control-frames.json"), JSON.stringify(frames));
     }
     if (process.env.TRANSCRIPT_PROBE_CONTROLS === "1") {
-      await writeFile(path.join(ctx.cwd, "saved-preferences.json"), await readFile(path.join(getAgentDir(), "transcript.json"), "utf8"));
+      await writeFile(path.join(ctx.cwd, "saved-preferences.json"), await readFile(path.join(getAgentDir(), "settings.json"), "utf8"));
     }
   });
 }

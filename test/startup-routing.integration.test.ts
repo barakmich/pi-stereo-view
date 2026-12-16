@@ -12,10 +12,9 @@ for (const layout of ["columns", "rows"] as const) for (const probeFirst of [tru
     const cwd = await mkdtemp(path.resolve("tmp/startup-routing-"));
     const agent = await mkdtemp(path.resolve("tmp/startup-agent-"));
     try {
-      await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: false }));
-      await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+      await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: false }, stereoView: {
         mode: "split", side: "left", chatWidth: 60, layout, chatHeight: 25, zoom: null,
-      }));
+      } }));
       const stereo = path.resolve("src/index.ts");
       const probe = path.resolve("test/fixtures/startup-routing-probe.ts");
       const captureFile = path.resolve(`tmp/test-runs/startup-routing-${layout}-${probeFirst ? "before" : "after"}/startup-routing.json`);
@@ -53,10 +52,9 @@ test("reload keeps orientation and runtime system notifications in Conversation"
   const cwd = await mkdtemp(path.resolve("tmp/startup-reload-"));
   const agent = await mkdtemp(path.resolve("tmp/startup-reload-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: false }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: false }, stereoView: {
       mode: "split", side: "left", chatWidth: 60, layout: "columns", chatHeight: 25, zoom: null,
-    }));
+    } }));
     const captureFile = path.resolve("tmp/test-runs/startup-routing-reload/startup-routing.json");
     const result = await new PiIntegrationTest({
       testName: "startup-routing-reload", artifactsDir: path.resolve("tmp/test-runs"), cwd,

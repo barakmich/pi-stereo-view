@@ -9,8 +9,7 @@ test.each([false, true])("keeps original inline dialogs in Activity without movi
   const cwd = await mkdtemp(path.resolve("tmp/dialogs-"));
   const agent = await mkdtemp(path.resolve("tmp/dialogs-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ mode: "split", side: "left", chatWidth: 36 }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { mode: "split", side: "left", chatWidth: 36 } }));
     const run = await new PiIntegrationTest({
       testName: "dialogs", artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

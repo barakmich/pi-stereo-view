@@ -33,9 +33,9 @@ test("shows original message times and a persisted tool-start row above native c
   const cwd = await mkdtemp(path.resolve("tmp/timestamps-"));
   const agent = await mkdtemp(path.resolve("tmp/timestamp-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
     mode: "split", side: "right", chatWidth: 40, layout: "columns", chatHeight: 12, zoom: null,
-  }));
+  } }));
   const result = await new PiIntegrationTest({
     testName: "native-timestamps", artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -97,9 +97,9 @@ test("keeps user clocks when an extension replaces a message after Pi displays i
   const manager = SessionManager.create(cwd, cwd);
   const savedTime = Date.parse("2001-10-09T10:02:03Z");
   manager.appendMessage({ role: "user", content: "EARLIER USER", timestamp: savedTime });
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
     side: "right", chatWidth: 40, layout: "columns", chatHeight: 32, zoom: null, showTimestamps: true,
-  }));
+  } }));
   const run = await new PiIntegrationTest({
     testName: "replaced-user-timestamp", artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -123,10 +123,10 @@ test("keeps native compaction in Conversation and classic Combined while retaini
   const manager = SessionManager.create(cwd, cwd);
   const kept = manager.appendMessage({ role: "user", content: "KEPT USER", timestamp: Date.parse("2001-10-09T10:02:03Z") });
   manager.appendCompaction("SAVED COMPACTION CONTEXT", kept, 12345);
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
     mode: "combined", side: "right", chatWidth: 40, layout: "columns",
     chatHeight: 32, zoom: null, showTimestamps: true,
-  }));
+  } }));
   const run = await new PiIntegrationTest({
     testName: "compaction-routing", artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -164,13 +164,13 @@ test("keeps native compaction in Conversation and classic Combined while retaini
     expect(clean(frames[name]).join("\n")).not.toMatch(/\d{2}:\d{2}:\d{2}|--:--:--/);
     expect(frames[name + "NativeChild"]).toEqual(["Container"]);
   }
-  expect(JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8")).showTimestamps).toBe(true);
+  expect(JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8")).showTimestamps).toBe(true);
 });
 test("keeps observed tool-start time stable through partial output and streamed answers", async () => {
   const { cwd, agent } = await workspace();
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
     mode: "split", side: "right", chatWidth: 40, layout: "columns", chatHeight: 12, zoom: null,
-  }));
+  } }));
   const result = await new PiIntegrationTest({
     testName: "streamed-timestamps", artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -217,9 +217,9 @@ test("keeps observed tool-start time stable through partial output and streamed 
 
 test("keeps the last clock digit visible when the native auto scrollbar overlays history", async () => {
   const { cwd, agent } = await workspace();
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
     mode: "split", side: "left", chatWidth: 40, layout: "columns", chatHeight: null, zoom: "chat", showTimestamps: true,
-  }));
+  } }));
   await new PiIntegrationTest({
     testName: "timestamp-scrollbar", artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -274,9 +274,9 @@ test("restores repeated messages, branch-local starts, legacy approximations and
   const records = (await readFile(manager.getSessionFile()!, "utf8")).trim().split("\n").map(line => JSON.parse(line));
   records.find(entry => entry.message?.content === "UNKNOWN USER").timestamp = "invalid";
   await writeFile(saved, records.map(entry => JSON.stringify(entry)).join("\n") + "\n");
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
     mode: "combined", side: "right", chatWidth: 40, layout: "columns", chatHeight: 32, zoom: null,
-  }));
+  } }));
   await new PiIntegrationTest({
     testName: "restored-timestamps", artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -319,10 +319,10 @@ test("restores repeated messages, branch-local starts, legacy approximations and
 
 test("collects tool starts while hidden and restores the original time when enabled after restart", async () => {
   const { cwd, agent } = await workspace();
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
     mode: "split", side: "right", chatWidth: 40, layout: "columns", chatHeight: 12,
     zoom: null, showTimestamps: false,
-  }));
+  } }));
   await new PiIntegrationTest({
     testName: "hidden-tool-start", artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -355,7 +355,7 @@ test("collects tool starts while hidden and restores the original time when enab
   const restored: Record<string, string[]> = JSON.parse(await readFile(path.join(cwd, "timestamp-frames.json"), "utf8"));
   expect(clean(restored.hidden).join("\n")).not.toMatch(/\d{2}:\d{2}:\d{2}/);
   expect(timeAbove(panes(restored.enabled).activity, "CLOCK CALL MARKER")).toBe(utcTime(data.time));
-  expect(JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8")).showTimestamps).toBe(true);
+  expect(JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8")).showTimestamps).toBe(true);
 });
 
 test("restores undecorated native history once when timestamp metadata changes shape", async () => {
@@ -381,9 +381,9 @@ test("restores undecorated native history once when timestamp metadata changes s
 
 test("does not leave orphan clocks for a native tool renderer that draws no content", async () => {
   const { cwd, agent } = await workspace();
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
     mode: "split", side: "right", chatWidth: 40, layout: "columns", chatHeight: 12, zoom: null,
-  }));
+  } }));
   const result = await new PiIntegrationTest({
     testName: "timestamp-hidden-renderer", artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

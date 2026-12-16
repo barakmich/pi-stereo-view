@@ -21,12 +21,11 @@ test.each(["columns", "rows"] as const)("routes real native diagnostics and syst
     }));
     await writeFile(path.join(misdeclared, "probe.ts"),
       `export { default } from ${JSON.stringify(path.resolve("test/fixtures/semantic-routing-probe.ts"))};\n`);
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{
       quietStartup: false, hideThinkingBlock: false, packages: [path.resolve("."), misdeclared],
-    }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    }, stereoView: {
       mode: "split", side: "left", chatWidth: 60, layout, chatHeight: 25, zoom: null, showTimestamps: false,
-    }));
+    } }));
     const session = SessionManager.create(cwd, cwd);
     session.appendMessage({ role: "user", content: "SAVED DIALOGUE MARKER", timestamp: Date.now() });
     session.appendMessage({ role: "custom", customType: "unclassified-test-content", content: "CUSTOM SYSTEM MARKER",

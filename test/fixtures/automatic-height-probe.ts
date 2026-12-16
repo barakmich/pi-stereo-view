@@ -14,7 +14,7 @@ export default function automaticHeightProbe(pi: ExtensionAPI): void {
   const samples: Record<string, { lines: string[]; height: number; available: number; contentRows: number }> = {};
   const thresholds = [1, 3, 10, 25];
   const sample = async (name: string): Promise<void> => {
-    const preferences = JSON.parse(await readFile(path.join(getAgentDir(), "transcript.json"), "utf8"));
+    const preferences = JSON.parse(await readFile(path.join(getAgentDir(), "settings.json"), "utf8")).stereoView;
     await emittedFrame(tui, () => tui.requestRender(true));
     const views: ScrollView[] = [];
     const seen = new Set<Container>();
@@ -75,7 +75,7 @@ export default function automaticHeightProbe(pi: ExtensionAPI): void {
       const lines = tui.getScreenLines().map(stripTerminalSequences);
       const row = lines.findIndex(line => line.startsWith("═".repeat(120)));
       if (row < 0) throw new Error("Missing horizontal drag divider");
-      const preferences = JSON.parse(await readFile(path.join(getAgentDir(), "transcript.json"), "utf8"));
+      const preferences = JSON.parse(await readFile(path.join(getAgentDir(), "settings.json"), "utf8")).stereoView;
       const moved = row + (preferences.side === "left" ? 4 : -4);
       await mouse(0, 10, row);
       await mouse(32, 10, moved);

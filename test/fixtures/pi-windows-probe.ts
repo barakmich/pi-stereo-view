@@ -52,7 +52,7 @@ export default function piWindowsProbe(pi: ExtensionAPI): void {
       await key(`\x1b[<0;${x + 1};${y + 1}m`);
     };
     const doubleEscape = async (): Promise<void> => { await key("\x1b"); await key("\x1b"); };
-    const preferencesFile = path.join(getAgentDir(), "transcript.json");
+    const preferencesFile = path.join(getAgentDir(), "settings.json");
     const savedBefore = await readFile(preferencesFile, "utf8");
 
     await capture("split");
