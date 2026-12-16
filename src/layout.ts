@@ -1052,6 +1052,15 @@ export class TranscriptLayout {
     this.changed(persist);
   }
 
+  /** Give the two side-by-side panes the same width, restoring a zoomed panel first. Rows already spans both panes over the full width, and combined history shows no split. */
+  equalizeWidth(): "equalized" | "already" | "no-split" {
+    if (this.preferences.mode !== "split") return "no-split";
+    if (this.preferences.layout === "rows") return "already";
+    this.preferences.zoom = null;
+    this.setWidth(Math.floor(((this.host?.terminal.columns ?? 0) - 1) / 2));
+    return "equalized";
+  }
+
   private get paneHeadersVisible(): boolean {
     const mode = this.preferences.showPaneHeaders;
     return mode === "auto" ? this.autoPaneHeaders : mode;
