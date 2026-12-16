@@ -17,9 +17,9 @@ test("ships only public runtime files and loads the installed archive in real Pi
   try {
     await Promise.all([runtime, workspace, agent].map(directory => mkdir(directory)));
     // Packaging checks use a fixed pane width, not the user's default split ratio.
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
       mode: "split", side: "left", layout: "columns", chatWidth: 40, chatHeight: 12, zoom: null,
-    }));
+    } }));
     const packed = await exec("npm", ["pack", "--json", "--pack-destination", scratch], {
       cwd: process.cwd(), maxBuffer: 1024 * 1024,
     });

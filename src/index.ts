@@ -45,10 +45,11 @@ export default async function transcript(pi: ExtensionAPI): Promise<void> {
   let unsubscribeInput: (() => void) | undefined;
   let writes = Promise.resolve();
   let preferences: Preferences = { ...defaults };
-  const file = path.join(getAgentDir(), "transcript.json");
+  // Pi's shared settings file; stereo-view keeps its choices under the stereoView key.
+  const settingsFile = path.join(getAgentDir(), "settings.json");
   let preferenceWarning: string | undefined;
   const readPreferences = async (): Promise<void> => {
-    try { preferences = await loadPreferences(file); }
+    try { preferences = await loadPreferences(settingsFile); }
     catch (error) {
       preferences = { ...defaults };
       preferenceWarning = "Could not read pi-stereo-view preferences; using defaults: " + String(error);
@@ -304,7 +305,7 @@ export default async function transcript(pi: ExtensionAPI): Promise<void> {
   };
   const persist = (ui: ExtensionContext["ui"]): void => {
     const snapshot = { ...preferences };
-    writes = writes.then(() => savePreferences(file, snapshot)).catch(error => {
+    writes = writes.then(() => savePreferences(settingsFile, snapshot)).catch(error => {
       ui.notify("Could not save pi-stereo-view preferences: " + String(error), "error");
     });
   };

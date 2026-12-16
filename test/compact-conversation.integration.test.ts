@@ -11,8 +11,7 @@ test("keeps one blank row between tool calls and fits short Activity to its cont
   const cwd = await mkdtemp(path.resolve("tmp/compact-activity-"));
   const agent = await mkdtemp(path.resolve("tmp/compact-activity-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ side: "left", chatWidth: 40, layout: "rows" }));
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { side: "left", chatWidth: 40, layout: "rows" } }));
   const result = await new PiIntegrationTest({
     testName: "compact-activity", artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -52,10 +51,9 @@ test("fits Conversation to clock headers and copy footers without losing paragra
   const cwd = await mkdtemp(path.resolve("tmp/compact-"));
   const agent = await mkdtemp(path.resolve("tmp/compact-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: {
     mode: "split", side: "left", chatWidth: 40, layout: "rows", chatHeight: 100,
-  }));
+  } }));
   const result = await new PiIntegrationTest({
     testName: "compact-conversation", artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -99,10 +97,9 @@ test.each([false, true])("keeps the full input visible when expanded Conversatio
   const cwd = await mkdtemp(path.resolve("tmp/compact-resize-"));
   const agent = await mkdtemp(path.resolve("tmp/compact-resize-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: {
     mode: "split", side: "left", chatWidth: 40, layout: "rows", chatHeight: 100,
-  }));
+  } }));
   const answer = long ? Array.from({ length: 60 }, (_, index) => "Line " + index).join("\n") : "SHORT ANSWER";
   await new PiIntegrationTest({
     testName: long ? "compact-long-resize" : "compact-short-resize", artifactsDir: path.resolve("tmp/test-runs"), cwd,

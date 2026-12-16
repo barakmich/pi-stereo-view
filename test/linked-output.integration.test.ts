@@ -37,12 +37,11 @@ test.each(["columns", "rows"] as const)("groups late output and its search under
     }));
     await writeFile(path.join(probe, "probe.ts"),
       `export { default } from ${JSON.stringify(path.resolve("test/fixtures/linked-output-probe.ts"))};\n`);
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{
       quietStartup: true, packages: [path.resolve("."), probe],
-    }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    }, stereoView: {
       mode: "split", side: "left", chatWidth: 60, layout, chatHeight: 20, zoom: null, showTimestamps: false,
-    }));
+    } }));
     const session = SessionManager.create(cwd, cwd);
     session.appendMessage({ role: "user", content: "SAVED USER DIALOGUE", timestamp: Date.now() });
     for (const phase of ["live", "resume"] as const) {
@@ -117,8 +116,7 @@ test("hides linked updates when their tool group is collapsed", async () => {
   const cwd = await mkdtemp(path.resolve("tmp/compact-linked-"));
   const agent = await mkdtemp(path.resolve("tmp/compact-linked-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ mode: "split", side: "left", chatWidth: 60, layout: "columns", chatHeight: 20, zoom: null, showTimestamps: false, compactTools: true }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { mode: "split", side: "left", chatWidth: 60, layout: "columns", chatHeight: 20, zoom: null, showTimestamps: false, compactTools: true } }));
     const session = SessionManager.create(cwd, cwd);
     session.appendMessage({ role: "user", content: "Saved conversation", timestamp: Date.now() });
     for (const phase of ["live", "resume"] as const) {
@@ -158,10 +156,9 @@ test("rebuilds linked ownership and discards old search on reload and branch nav
   const cwd = await mkdtemp(path.resolve("tmp/linked-output-lifecycle-"));
   const agent = await mkdtemp(path.resolve("tmp/linked-output-lifecycle-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: {
       mode: "split", side: "left", chatWidth: 45, layout: "columns", chatHeight: 20, zoom: null, showTimestamps: false,
-    }));
+    } }));
     const manager = SessionManager.create(cwd, cwd);
     const common = manager.appendMessage({ role: "user", content: "COMMON HISTORY", timestamp: Date.now() });
     const branch = (prefix: string): string => {

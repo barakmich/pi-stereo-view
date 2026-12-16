@@ -154,6 +154,7 @@ const nativeKinds: Record<string, { kind: ContentKind; accepts(content: NativeCo
     kind: "shell", accepts: content => typeof content.command === "string" && Array.isArray(content.outputLines),
   },
 };
+const noConversationTools: ReadonlySet<string> = new Set();
 
 /** Traverse the same component links as the native render cache, including wrappers. */
 export function componentTree(root: Component | undefined): NativeContent[] {
@@ -212,7 +213,8 @@ export class NativeContentIndex {
    * shows as the caller's tree. Off, the panel stays one original entry beside its owner.
    */
   constructor(private readonly source: Container, readonly nested = new NestedCalls(), readonly nestedTrees: () => boolean = () => true,
-    private readonly showUsage: () => boolean = () => false) {}
+    private readonly showUsage: () => boolean = () => false,
+    private readonly conversationTools: () => ReadonlySet<string> = () => noConversationTools) {}
 
   /**
    * Native history cannot change while Pi lays out one frame, so the panes of a pass
@@ -420,7 +422,9 @@ export class NativeContentIndex {
     } else {
       const adapter = nativeKinds[nameOf(component)];
       const content = component as NativeContent;
-      const kind = adapter?.accepts(content) ? adapter.kind : "system";
+      const matched = adapter?.accepts(content) ? adapter.kind : "system";
+      // A tool named in the conversation settings keeps its card but joins the Conversation pane.
+      const kind = matched === "tool" && this.conversationTools().has(content.toolName ?? "") ? "system" : matched;
       const parentId = block.parentId;
       const owner = kind === "system" && typeof parentId === "string" ? this.owners.get(parentId) : undefined;
       if (owner && this.expandedPanels.get(component) !== owner) {
@@ -477,7 +481,7 @@ export class NativeContentIndex {
       if (native.customComponent && rendered && !text.some(part => part.includes(rendered))) text.push(rendered);
       for (const result of nestedResultText(native.customComponent)) if (!text.some(part => part.includes(result))) text.push(result);
       return {
-        label: owner?.toolName ?? (native.message?.summary !== undefined ? "Summary" : "System"),
+        label: owner?.toolName ?? (typeof native.toolName === "string" ? native.toolName : native.message?.summary !== undefined ? "Summary" : "System"),
         text: text.filter(Boolean).join("\n"),
         reveal: typeof native.setExpanded === "function" ? () => native.setExpanded!(true) : undefined,
       };

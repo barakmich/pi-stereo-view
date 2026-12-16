@@ -25,8 +25,7 @@ test.skipIf(!ide).each(["success", "rejected"])("expands a nested replace group 
   try {
     const agent = path.join(cwd, ".pi");
     await mkdir(path.join(agent, "pi-agent-ide"), { recursive: true });
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, codemode: { mode: "on" } }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ mode: "split", side: "left", chatWidth: 45, layout: "columns", showTimestamps: false, compactTools: true }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, codemode: { mode: "on" } }, stereoView: { mode: "split", side: "left", chatWidth: 45, layout: "columns", showTimestamps: false, compactTools: true } }));
     await writeFile(path.join(agent, "pi-agent-ide/extensions.json"), JSON.stringify({ disabled: ["ide.lsp", "ide.lint", "ide.formatter"] }));
     await writeFile(path.join(cwd, "a.txt"), "before-a\n");
     await writeFile(path.join(cwd, "b.txt"), "before-b\n");

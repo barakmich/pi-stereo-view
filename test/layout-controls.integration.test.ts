@@ -42,7 +42,7 @@ test("starts new settings side by side at 20/80 and retains that ratio on resize
     const header = stripTerminalSequences(frames[name][headerRow(frames[name], "Conversation")]);
     expect(header.indexOf("║"), name).toBe(83);
   }
-  expect(JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8"))).toMatchObject({
+  expect(JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8"))).toMatchObject({
     chatWidth: 83, layout: "columns", chatHeight: null,
   });
 });
@@ -51,8 +51,7 @@ test.each(["chat", "activity"])("uses mouse buttons and both dividers without re
   const cwd = await mkdtemp(path.resolve("tmp/buttons-"));
   const agent = await mkdtemp(path.resolve("tmp/button-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ mode: "split", side: "left", chatWidth: 36 }));
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { mode: "split", side: "left", chatWidth: 36 } }));
   const run = (name: string, controls: boolean) => new PiIntegrationTest({
     testName: name,
     artifactsDir: path.resolve("tmp/test-runs"),
@@ -126,7 +125,7 @@ test.each(["chat", "activity"])("uses mouse buttons and both dividers without re
     expect(dockBorders[1] - dockBorders[0]).toBe(2);
     expect(lines.slice(dockBorders[0]).some(line => line.includes("║"))).toBe(false);
   }
-  expect(JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8"))).toEqual({
+  expect(JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8"))).toEqual({
     side: "right", chatWidth: 44, layout: "rows", chatHeight: 4, showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showTimestamps: true, showCopyButtons: true, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
     turns: false, turnClock: false, turnStripe: "off", turnBackground: false, turnSeparator: false, turnClockMix: 10, turnStripeMix: 8, turnBackgroundMix: 5, turnHoverMix: 5, turnHoverColor: "turn", turnHover: false, goTo: "off", piWindows: "inline",
   });
@@ -144,7 +143,7 @@ test("starts both panels in the saved arrangement after disabling split in anoth
   directories.push(cwd, agent);
   await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
   const saved = { side: "left", chatWidth: 36, layout: "rows", chatHeight: 9, showTimestamps: true, showCopyButtons: true };
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify(saved));
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify(saved));
   const run = (name: string) => new PiIntegrationTest({
     testName: name, artifactsDir: path.resolve("tmp/test-runs"), cwd,
     piCommand: path.resolve("test/fixtures/pi-host.sh"),
@@ -156,7 +155,7 @@ test("starts both panels in the saved arrangement after disabling split in anoth
     tools: [], conversation: [assistantMessage([text("ANSWER MARKER")])],
   }).run("USER MARKER");
   await run("save-combined-buttons");
-  expect(JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8"))).toEqual({ ...saved, showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
+  expect(JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8"))).toEqual({ ...saved, showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
     turns: false, turnClock: false, turnStripe: "off", turnBackground: false, turnSeparator: false, turnClockMix: 10, turnStripeMix: 8, turnBackgroundMix: 5, turnHoverMix: 5, turnHoverColor: "turn", turnHover: false, goTo: "off", piWindows: "inline" });
   await run("restore-combined-buttons");
   const frames: { before: string[]; after: string[] } = JSON.parse(await readFile(path.join(cwd, "button-toggle.json"), "utf8"));
@@ -170,7 +169,7 @@ test("starts both panels in the saved arrangement after disabling split in anoth
   expect(clean(frames.after)).toContain("[ ◫ ]");
   expect(clean(frames.after)).toContain("USER MARKER");
   expect(clean(frames.after)).toContain("ANSWER MARKER");
-  expect(JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8"))).toEqual({ ...saved, showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
+  expect(JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8"))).toEqual({ ...saved, showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
     turns: false, turnClock: false, turnStripe: "off", turnBackground: false, turnSeparator: false, turnClockMix: 10, turnStripeMix: 8, turnBackgroundMix: 5, turnHoverMix: 5, turnHoverColor: "turn", turnHover: false, goTo: "off", piWindows: "inline" });
 });
 
@@ -178,9 +177,9 @@ test("keeps mouse controls active while text and a real tool call stream", async
   const cwd = await mkdtemp(path.resolve("tmp/button-stream-"));
   const agent = await mkdtemp(path.resolve("tmp/stream-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
     mode: "split", side: "right", chatWidth: 40, layout: "columns", chatHeight: 12, zoom: null,
-  }));
+  } }));
   const result = await new PiIntegrationTest({
     testName: "buttons-during-streaming",
     artifactsDir: path.resolve("tmp/test-runs"),

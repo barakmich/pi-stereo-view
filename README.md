@@ -244,6 +244,8 @@ Keyboard scrolling (`PgUp`/`PgDn` and Pi's other scroll keys) moves the active p
 
 Your layout, panel order, sizes, compact Activity choice, turn marks, hover, Go to and Pi menu choices, timestamp, copy-button, toolbar and pane-header settings are saved automatically. Each new session opens both panels in that arrangement. Zooming one panel or turning split off is temporary and does not carry over to another session.
 
+Stereo View saves those choices under the `stereoView` key of Pi's `settings.json`, storing only the values that differ from the defaults and keeping every other key in the file. A list named `stereoView.conversationTools` moves a tool's card from Activity to the Conversation pane — `["ask_user_question"]`, for example, keeps a question in the flow of the conversation.
+
 - Tested with Pi 1.6.0. Requires Node.js 22.19 or newer.
 - Regular mode shows one combined history.
 - If the terminal is too small, history temporarily combines without forgetting your split.

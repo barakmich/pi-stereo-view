@@ -14,9 +14,9 @@ test.each([true, false])("reloads twice with stable clocks, a full-width dock an
     await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
     const manager = SessionManager.create(cwd, cwd);
     manager.appendMessage({ role: "user", content: "SAVED USER", timestamp: Date.parse("2001-10-09T01:02:03Z") });
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, stereoView: {
       mode: "split", side: "right", chatWidth: 40, layout: "rows", chatHeight: 24, zoom: null, showCopyButtons,
-    }));
+    } }));
     const run = await new PiIntegrationTest({
       testName, artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

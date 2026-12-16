@@ -66,10 +66,10 @@ export default function buttonStyleProbe(pi: ExtensionAPI): void {
     const compactStates: boolean[] = [];
     const headerBackgrounds: string[] = [];
     const waitForCompact = async (expected: boolean): Promise<void> => {
-      const file = path.join(process.env.PI_CODING_AGENT_DIR!, "transcript.json");
+      const file = path.join(process.env.PI_CODING_AGENT_DIR!, "settings.json");
       for (let attempt = 0; attempt < 100; attempt++) {
         try {
-          const value = JSON.parse(await readFile(file, "utf8")).compactTools;
+          const value = (JSON.parse(await readFile(file, "utf8")).stereoView ?? {}).compactTools ?? true;
           if (value === expected) { compactStates.push(value); return; }
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;

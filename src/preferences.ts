@@ -62,6 +62,8 @@ export interface Preferences {
   goTo: GoTo;
   /** How Pi's own windows, such as the session tree, open while the panels are side by side. */
   piWindows: PiWindows;
+  /** Tool names whose cards belong in the Conversation pane rather than Activity, such as ask_user_question. */
+  conversationTools: string[];
 }
 
 export type TurnStripe = "off" | "block" | "line";
@@ -86,6 +88,7 @@ export const defaults: Preferences = {
   // Strengths chosen on dark and light terminals; one gray hover reads as "this turn" without competing with turn hues.
   turns: true, turnClock: true, turnStripe: "block", turnBackground: false, turnSeparator: true,
   turnClockMix: 10, turnStripeMix: 20, turnBackgroundMix: 8, turnHoverMix: 10, turnHoverColor: "#808080", turnHover: true, goTo: "both", piWindows: "combined",
+  conversationTools: [],
 };
 
 /** One-color hover choices offered in settings besides each turn's own hue; any `#rrggbb` can be typed in. */
@@ -110,7 +113,14 @@ export async function loadPreferences(file: string): Promise<Preferences> {
     throw error;
   }
   if (!value || typeof value !== "object") throw new Error("Invalid pi-stereo-view preferences");
-  const record = value as Record<string, unknown>;
+  const settings = value as Record<string, unknown>;
+  const section = settings.stereoView;
+  if (section !== undefined && (section === null || typeof section !== "object" || Array.isArray(section)))
+    throw new Error("Invalid pi-stereo-view preferences");
+  const record = (section ?? {}) as Record<string, unknown>;
+  // A sparse section omits every key at its default, so each missing key reads back as the default.
+  const side = record.side === undefined ? defaults.side : record.side;
+  const chatWidth = record.chatWidth === undefined ? defaults.chatWidth : record.chatWidth;
   // The first version only had columns; keep that saved arrangement.
   const layout = record.layout === undefined ? "columns" : record.layout;
   const chatHeight = record.chatHeight === undefined ? defaults.chatHeight : record.chatHeight;
@@ -122,8 +132,7 @@ export async function loadPreferences(file: string): Promise<Preferences> {
   const showToolDurations = record.showToolDurations === undefined ? defaults.showToolDurations : record.showToolDurations;
   const showModelUsage = record.showModelUsage === undefined ? defaults.showModelUsage : record.showModelUsage;
   const compactTools = record.compactTools === undefined ? defaults.compactTools : record.compactTools;
-  // Grouping used to be part of Compact; files saved before the split keep that combination.
-  const groupTools = record.groupTools === undefined ? compactTools : record.groupTools;
+  const groupTools = record.groupTools === undefined ? defaults.groupTools : record.groupTools;
   const nestedTree = record.nestedTree === undefined ? defaults.nestedTree : record.nestedTree;
   const streamTools = record.streamTools === undefined ? defaults.streamTools : record.streamTools;
   const streamDelay = record.streamDelay === undefined ? defaults.streamDelay : record.streamDelay;
@@ -141,9 +150,10 @@ export async function loadPreferences(file: string): Promise<Preferences> {
   const turnHover = record.turnHover === undefined ? defaults.turnHover : record.turnHover;
   const goTo = record.goTo === undefined ? defaults.goTo : record.goTo;
   const piWindows = record.piWindows === undefined ? defaults.piWindows : record.piWindows;
-  if ((record.side !== "left" && record.side !== "right") ||
-      (record.chatWidth !== null && (typeof record.chatWidth !== "number" || !Number.isInteger(record.chatWidth) ||
-        record.chatWidth < 24 || record.chatWidth > 240)) ||
+  const conversationTools = record.conversationTools === undefined ? defaults.conversationTools : record.conversationTools;
+  if ((side !== "left" && side !== "right") ||
+      (chatWidth !== null && (typeof chatWidth !== "number" || !Number.isInteger(chatWidth) ||
+        chatWidth < 24 || chatWidth > 240)) ||
       (layout !== "columns" && layout !== "rows") ||
       (chatHeight !== null && (typeof chatHeight !== "number" || !Number.isInteger(chatHeight) || chatHeight < 1 || chatHeight > 240)) ||
       typeof showTimestamps !== "boolean" || typeof showCopyButtons !== "boolean" || typeof compactTools !== "boolean" ||
@@ -154,25 +164,39 @@ export async function loadPreferences(file: string): Promise<Preferences> {
       (buttonStyle !== "icons" && buttonStyle !== "text") || typeof turns !== "boolean" || typeof turnClock !== "boolean" ||
       !TURN_STRIPES.includes(turnStripe as TurnStripe) || typeof turnBackground !== "boolean" || typeof turnSeparator !== "boolean" ||
       !validMix(turnClockMix) || !validMix(turnStripeMix) || !validMix(turnBackgroundMix) || !validMix(turnHoverMix) || !validHoverColor(turnHoverColor) ||
-      typeof turnHover !== "boolean" || !GO_TO.includes(goTo as GoTo) || !PI_WINDOWS.includes(piWindows as PiWindows)) {
+      typeof turnHover !== "boolean" || !GO_TO.includes(goTo as GoTo) || !PI_WINDOWS.includes(piWindows as PiWindows) ||
+      !Array.isArray(conversationTools) || conversationTools.some(tool => typeof tool !== "string")) {
     throw new Error("Invalid pi-stereo-view preferences");
   }
-  // Legacy files may contain mode/zoom. Every session starts with both panels visible.
-  return { mode: "split", side: record.side, chatWidth: record.chatWidth, layout, chatHeight, zoom: null, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
+  // A section may contain mode/zoom. Every session starts with both panels visible.
+  return { mode: "split", side, chatWidth, layout, chatHeight, zoom: null, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
     turns, turnClock, turnStripe: turnStripe as TurnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix,
-    turnHoverColor: turnHoverColor.toLowerCase(), turnHover, goTo: goTo as GoTo, piWindows: piWindows as PiWindows };
+    turnHoverColor: turnHoverColor.toLowerCase(), turnHover, goTo: goTo as GoTo, piWindows: piWindows as PiWindows, conversationTools: conversationTools as string[] };
 }
 
-/** Atomically save only the display settings, never session messages. */
+/** Save the non-default display settings under the file's stereoView key, atomically keeping every other key of a shared settings file. */
 export async function savePreferences(file: string, preferences: Preferences): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
+  const { side, chatWidth, layout, chatHeight, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
+    turns, turnClock, turnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix, turnHoverColor, turnHover, goTo, piWindows, conversationTools } = preferences;
+  const full = { side, chatWidth, layout, chatHeight, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
+    turns, turnClock, turnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix, turnHoverColor, turnHover, goTo, piWindows, conversationTools };
+  // A missing key reads back as its default, so only the keys that differ are stored.
+  const saved = Object.fromEntries(Object.entries(full)
+    .filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(defaults[key as keyof Preferences])));
+  let settings: Record<string, unknown> = {};
+  try {
+    settings = JSON.parse(await readFile(file, "utf8")) as Record<string, unknown>;
+    if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new Error("not an object");
+  } catch (error) {
+    // A settings file this process cannot parse must not be replaced by a save.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw new Error("Could not merge pi-stereo-view settings: " + String(error));
+  }
+  if (Object.keys(saved).length === 0) delete settings.stereoView;
+  else settings.stereoView = saved;
   const temporary = file + "." + randomUUID() + ".tmp";
   try {
-    const { side, chatWidth, layout, chatHeight, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
-      turns, turnClock, turnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix, turnHoverColor, turnHover, goTo, piWindows } = preferences;
-    const saved = { side, chatWidth, layout, chatHeight, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
-      turns, turnClock, turnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix, turnHoverColor, turnHover, goTo, piWindows };
-    await writeFile(temporary, JSON.stringify(saved, null, 2) + "\n", { mode: 0o600 });
+    await writeFile(temporary, JSON.stringify(settings, null, 2) + "\n");
     await rename(temporary, file);
   } finally {
     await rm(temporary, { force: true });

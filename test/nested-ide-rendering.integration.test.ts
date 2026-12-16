@@ -24,8 +24,7 @@ test.skipIf(!ide)("opens each original Read, Bash and Search result independentl
   const cwd = await mkdtemp(path.resolve("tmp/nested-ide-"));
   const agent = await mkdtemp(path.resolve("tmp/nested-ide-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ layout: "columns", side: "left", chatWidth: 45, compactTools: true }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { layout: "columns", side: "left", chatWidth: 45, compactTools: true } }));
     for (let i = 1; i <= 3; i++) await writeFile(path.join(cwd, `fixture-${i}.txt`), `IDE-RESULT-FIXTURE-83-${i}\n`);
     await writeFile(path.join(cwd, "search-fixture.txt"), "SEARCH-RESULT-FIXTURE-83\n");
     const session = SessionManager.create(cwd, cwd);

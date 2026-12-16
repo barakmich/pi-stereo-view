@@ -37,8 +37,7 @@ for (const layout of ["columns", "rows"] as const) for (const slowFirst of [true
       await writeFile(path.join(slow, "package.json"), JSON.stringify({ name: "slow-startup-test", pi: { extensions: ["slow.ts"] } }));
       await writeFile(path.join(slow, "slow.ts"), `export default function (pi) { pi.on("session_start", async () => { await new Promise(resolve => setTimeout(resolve, 150)); }); }`);
       const packages = slowFirst ? [slow, path.resolve(".")] : [path.resolve("."), slow];
-      await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: false, packages }));
-      await writeFile(path.join(agent, "transcript.json"), JSON.stringify(preferences(layout)));
+      await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: false, packages, stereoView: preferences(layout) }));
       const result = await new PiIntegrationTest({
         testName: `first-frame-${layout}-${slowFirst ? "before" : "after"}`, artifactsDir: path.resolve("tmp/test-runs"), cwd,
         piCommand: path.resolve("test/fixtures/startup-host.sh"), isolateUserResources: false,
@@ -57,7 +56,7 @@ for (const layout of ["columns", "rows"] as const) for (const slowFirst of [true
 test("restores startup hooks before an awaited native initialization dialog", async () => {
   const { cwd, agent } = await workspace();
   try {
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify(preferences()));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: preferences() }));
     const result = await new PiIntegrationTest({
       testName: "first-frame-dialog", artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -80,8 +79,7 @@ test("launches a resumed session with its saved split in frame one", async () =>
   try {
     const session = SessionManager.create(cwd, cwd);
     session.appendMessage({ role: "user", content: "SAVED STARTUP USER", timestamp: Date.now() });
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ packages: [path.resolve(".")] }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify(preferences()));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ packages: [path.resolve(".")], stereoView: preferences() }));
     const result = await new PiIntegrationTest({
       testName: "first-frame-resume", artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/startup-host.sh"), isolateUserResources: false,
@@ -99,8 +97,7 @@ test("launches a resumed session with its saved split in frame one", async () =>
 test("sends no terminal query before Pi's own start queries", async () => {
   const { cwd, agent } = await workspace();
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ packages: [path.resolve(".")] }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify(preferences()));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ packages: [path.resolve(".")], stereoView: preferences() }));
     const result = await new PiIntegrationTest({
       testName: "first-frame-query-order", artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/startup-host.sh"), isolateUserResources: false,
@@ -125,7 +122,7 @@ test("sends no terminal query before Pi's own start queries", async () => {
 test("falls back without dropping a foreign startup layout entry", async () => {
   const { cwd, agent } = await workspace();
   try {
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify(preferences()));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: preferences() }));
     const result = await new PiIntegrationTest({
       testName: "first-frame-foreign-layout", artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,
@@ -155,10 +152,9 @@ for (const layout of ["columns", "rows"] as const) for (const legacy of [
   test(`ignores legacy ${legacy.name} view in the first saved ${layout} frame`, async () => {
     const { cwd, agent } = await workspace();
     try {
-      await writeFile(path.join(agent, "settings.json"), JSON.stringify({ packages: [path.resolve(".")] }));
-      await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+      await writeFile(path.join(agent, "settings.json"), JSON.stringify({ packages: [path.resolve(".")], stereoView: {
         ...preferences(layout), mode: legacy.mode, zoom: legacy.zoom,
-      }));
+      } }));
       const result = await new PiIntegrationTest({
         testName: `first-frame-legacy-${layout}-${legacy.name}`, artifactsDir: path.resolve("tmp/test-runs"), cwd,
         piCommand: path.resolve("test/fixtures/startup-host.sh"), isolateUserResources: false,
@@ -179,8 +175,7 @@ for (const fallback of ["regular", "narrow"] as const) {
   test(`keeps ${fallback} startup usable without forcing split`, async () => {
     const { cwd, agent } = await workspace();
     try {
-      await writeFile(path.join(agent, "settings.json"), JSON.stringify({ packages: [path.resolve(".")] }));
-      await writeFile(path.join(agent, "transcript.json"), JSON.stringify(preferences("columns")));
+      await writeFile(path.join(agent, "settings.json"), JSON.stringify({ packages: [path.resolve(".")], stereoView: preferences("columns") }));
       const result = await new PiIntegrationTest({
         testName: `first-frame-${fallback}`, artifactsDir: path.resolve("tmp/test-runs"), cwd,
         piCommand: path.resolve("test/fixtures/startup-host.sh"), isolateUserResources: false,

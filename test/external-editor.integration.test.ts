@@ -18,10 +18,9 @@ const file = process.argv[2];
 fs.writeFileSync("editor-input.txt", fs.readFileSync(file));
 fs.writeFileSync(file, "EDITED PROMPT\\n");
 `);
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{
       quietStartup: true, externalEditor: "node editor.mjs",
-    }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ layout, side: "left", chatWidth: 45 }));
+    }, stereoView: { layout, side: "left", chatWidth: 45 } }));
     const result = await new PiIntegrationTest({
       testName: `external-editor-${layout}-${rows}`, artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

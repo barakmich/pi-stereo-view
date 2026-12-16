@@ -8,8 +8,7 @@ test("keeps native extension widgets in Activity and restores them when split is
   const cwd = await mkdtemp(path.resolve("tmp/widgets-"));
   const agent = await mkdtemp(path.resolve("tmp/widgets-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ mode: "split", side: "left", chatWidth: 36 }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { mode: "split", side: "left", chatWidth: 36 } }));
     await new PiIntegrationTest({
       testName: "widgets", artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

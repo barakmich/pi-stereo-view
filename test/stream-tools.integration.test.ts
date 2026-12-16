@@ -8,10 +8,9 @@ test.each([[true, true], [true, false], [false, true]])("streams the latest tool
   const cwd = await mkdtemp(path.resolve("tmp/stream-tools-"));
   const agent = await mkdtemp(path.resolve("tmp/stream-tools-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, hideThinkingBlock: false }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, hideThinkingBlock: false }, stereoView: {
       layout: "columns", side: "left", chatWidth: null, compactTools, groupTools, streamTools: true, streamDelay: 1,
-    }));
+    } }));
     const result = await new PiIntegrationTest({
       testName: `stream-tools-${compactTools}-${groupTools}`, artifactsDir: path.resolve("tmp/test-runs"), cwd,
       piCommand: path.resolve("test/fixtures/pi-host.sh"), isolateUserResources: false,

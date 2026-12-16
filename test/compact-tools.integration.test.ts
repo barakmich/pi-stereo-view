@@ -9,8 +9,7 @@ test("compacts live tools without losing calls, full search, copy or normal hist
   const cwd = await mkdtemp(path.resolve("tmp/compact-tools-"));
   const agent = await mkdtemp(path.resolve("tmp/compact-tools-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true, hideThinkingBlock: false }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ layout: "rows", side: "left", chatWidth: null, chatHeight: 14 }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true, hideThinkingBlock: false }, stereoView: { layout: "rows", side: "left", chatWidth: null, chatHeight: 14 } }));
     // Short unique arguments leave room for original clocks at the minimum Activity width.
     const result = await new PiIntegrationTest({
       testName: "compact-tools", artifactsDir: path.resolve("tmp/test-runs"), cwd,
@@ -175,7 +174,7 @@ test("compacts live tools without losing calls, full search, copy or normal hist
       expect(body(name)).toContain("RESULT-A938");
       expect(body(name)).toContain("LATE-RESULT-FIXTURE");
     }
-    const saved = JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8"));
+    const saved = JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8"));
     expect(saved).toMatchObject({ compactTools: true, groupTools: false });
   } finally {
     await Promise.all([cwd, agent].map(directory => rm(directory, { recursive: true, force: true })));

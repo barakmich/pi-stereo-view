@@ -12,8 +12,7 @@ test("shows a nested caller's late update only when its output is open", async (
   const cwd = await mkdtemp(path.resolve("tmp/nested-report-"));
   const agent = await mkdtemp(path.resolve("tmp/nested-report-agent-"));
   try {
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ side: "left", chatWidth: 60, layout: "columns", chatHeight: 20, showTimestamps: false, compactTools: true }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { side: "left", chatWidth: 60, layout: "columns", chatHeight: 20, showTimestamps: false, compactTools: true } }));
     const capture = path.join(cwd, "activity.json");
     const result = await new PiIntegrationTest({
       testName: "nested-linked-report", artifactsDir: path.resolve("tmp/test-runs"), cwd,
@@ -41,8 +40,7 @@ test.skipIf(!ide)("hides delayed IDE diagnostics until their tools are opened", 
   try {
     await mkdir(path.join(cwd, ".pi/pi-agent-ide"), { recursive: true });
     await writeFile(path.join(cwd, ".pi/pi-agent-ide/extensions.json"), JSON.stringify({ disabled: ["ide.lsp", "ide.lint"] }));
-    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-    await writeFile(path.join(agent, "transcript.json"), JSON.stringify({ side: "left", chatWidth: 60, layout: "columns", chatHeight: 20, showTimestamps: false, compactTools: true }));
+    await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { side: "left", chatWidth: 60, layout: "columns", chatHeight: 20, showTimestamps: false, compactTools: true } }));
     const capture = path.join(cwd, "activity.json");
     const call = (id: string, name: string, args: Record<string, unknown>) => assistantMessage([toolCall({ id, name, arguments: args })], { stopReason: "toolUse" });
     const result = await new PiIntegrationTest({

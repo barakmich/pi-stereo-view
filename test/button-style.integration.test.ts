@@ -40,12 +40,12 @@ test("switches button presentation in settings, copies, fits narrow rows and sur
     expect(frames.narrow.some(line => line.includes("Conversation"))).toBe(true);
     expect(frames.narrowZoom.some(line => line.includes("Conversation"))).toBe(false);
     expect(frames.narrowRestored.some(line => line.includes("Conversation"))).toBe(true);
-    expect(JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8")).buttonStyle).toBe("text");
+    expect((JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8")).stereoView?.buttonStyle ?? "text")).toBe("text");
     expect((await run("button-style-restart", 2)).exitCode).toBe(0);
     const restarted = JSON.parse(await readFile(path.join(cwd, "style-restart.json"), "utf8"));
     expect(restarted.frames.initial[0]).toMatch(/^\[⌃\] \[[A-Za-z]+\] \[/);
     expect(restarted.frames.iconsRestored[0]).toContain("[ ≡ ]");
     expect(restarted.frames.iconsRestored.join("\n")).toContain("⧉");
-    expect(JSON.parse(await readFile(path.join(agent, "transcript.json"), "utf8")).buttonStyle).toBe("icons");
+    expect((JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8")).stereoView?.buttonStyle ?? "text")).toBe("icons");
   } finally { await Promise.all([cwd, agent].map(directory => rm(directory, { recursive: true, force: true }))); }
 });

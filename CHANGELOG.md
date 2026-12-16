@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Stereo View saves its settings under the `stereoView` key of Pi's `settings.json`, storing only the values that differ from the defaults and keeping the rest of the file. The old `transcript.json` is no longer read, so choices saved there do not carry over.
+- List tool names in `stereoView.conversationTools` to show their cards in the Conversation pane instead of Activity, such as `"ask_user_question"`. The card keeps its own rendering; grouping and compact rows do not apply to it.
+
 ## 0.1.30 - 2026-12-04
 
 ### Fixed
