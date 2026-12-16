@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Run `/stereo-view width equal` to give both panes of the columns split the same width; a zoomed panel is restored first. In Rows both panes already span the full width, and combined history shows no split — the command says which it found.
+
 ## 0.1.30 - 2026-12-04
 
 ### Fixed

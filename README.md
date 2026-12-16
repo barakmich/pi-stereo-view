@@ -97,7 +97,7 @@ The split divider still resizes the panels, and `Ctrl+F` still searches the acti
 
 **Resize:** drag the double line between the panels — `═` in rows, `║` in columns.
 
-New installs start in Columns: Conversation gets 20% of the width on the left, and Activity gets 80% on the right. Drag the divider or use the size shortcuts to change this.
+New installs start in Columns: Conversation gets 20% of the width on the left, and Activity gets 80% on the right. Drag the divider, use the size shortcuts, or run `/stereo-view width equal` to change this; `width equal` gives both panes the same width.
 
 In Rows, Conversation grows with its messages up to half the available history area, then scrolls. Dragging the divider or setting a height changes that limit. Set **Conversation height in rows** to `grow with messages` in settings, or run `/stereo-view height auto`, to restore automatic sizing.
 
@@ -226,6 +226,7 @@ The same controls are available without the mouse:
 | Swap panels | `/stereo-view swap` |
 | Rows / columns | `/stereo-view layout rows` / `/stereo-view layout columns` |
 | Conversation height / width | `/stereo-view height 12` / `/stereo-view width 40` |
+| Same width in both panes | `/stereo-view width equal` |
 | Automatic Conversation height | `/stereo-view height auto` |
 | Scroll a panel | `/stereo-view scroll chat -10` / `/stereo-view scroll activity -10` |
 | Zoom / restore Conversation | `/stereo-view zoom chat` |
