@@ -366,22 +366,15 @@ export class TranscriptLayout {
     const below = supportedDock ? entries[4].component as Container : undefined;
     const editorSlot = supportedDock && entries[3].component.constructor.name === "Container"
       ? entries[3].component as Container : undefined;
-    let projectDialog = false;
-    const dialogPresent = (): boolean => {
-      const editor = this.getEditor();
-      return !!editor && !!editorSlot && editorSlot.children.length === 1 && editorSlot.children[0] !== editor;
-    };
     // Updated once per frame, whatever the setting, so a chain of Pi's windows is followed through every swap.
     let piWindowOpen = false;
-    const projectedDock = supportedDock ? new VStack(entries.filter((_, i) => i !== 2 && i !== 4).map(entry =>
-      entry.component === editorSlot ? { ...entry, visible: () => !projectDialog } : entry)) : undefined;
-    // Preserve the original containers and Pi's above/editor/below order. Pi still owns their lifecycle.
-    const surfaceTree = above && below ? new VStack([
-      above, ...(editorSlot ? [{ component: editorSlot, visible: () => projectDialog }] : []), below,
-    ]) : undefined;
+    const projectedDock = supportedDock ? new VStack(entries.filter((_, i) => i !== 2 && i !== 4)) : undefined;
+    // Preserve the original containers and Pi's above/below order. Pi still owns their lifecycle. The editor
+    // slot — dialog, questionnaire — stays in the full-width dock band under the split, never inside a pane.
+    const surfaceTree = above && below ? new VStack([above, below]) : undefined;
     const surfaceView = surfaceTree ? new NativeSurfaceScrollView(surfaceTree, { overscroll: "contain" }) : undefined;
     const widgetsPresent = (): boolean => !!above && !!below && (above.children.length > 1 || below.children.length > 0);
-    const surfacePresent = (): boolean => widgetsPresent() || projectDialog;
+    const surfacePresent = (): boolean => widgetsPresent();
     const dockUnchanged = (): boolean => supportedDock && nativeDock.entries.length === 6 &&
       nativeDock.entries.every((entry, i) => entry.component === nativeDock.children[i] &&
         Object.keys({ ...entry, ...entries[i] }).every(key =>
@@ -468,9 +461,8 @@ export class TranscriptLayout {
       this.piWindow = this.preferences.mode === "split" && this.preferences.layout === "columns" && !this.preferences.zoom &&
         this.preferences.piWindows !== "inline" && piWindowOpen ? this.preferences.piWindows : undefined;
       const combinedWindow = this.piWindow === "combined";
-      const candidate = !!projectedDock && (widgetsPresent() || dialogPresent()) && dockUnchanged() && !this.failed &&
+      const candidate = !!projectedDock && widgetsPresent() && dockUnchanged() && !this.failed &&
         this.preferences.mode === "split" && this.zoom !== "chat" && !combinedWindow;
-      projectDialog = candidate && dialogPresent();
       toolbar.setStyle(toolbarStyle());
       const toolbarHeight = this.preferences.showToolbar ? toolbar.render(width).length : 0;
       historyHeight = Math.max(0, height - (candidate ? projectedDock : dock).render(width).length - toolbarHeight);
