@@ -7,6 +7,7 @@
 - Run `/stereo-view width equal` to give both panes of the columns split the same width; a zoomed panel is restored first. In Rows both panes already span the full width, and combined history shows no split — the command says which it found.
 - Stereo View saves its settings under the `stereoView` key of Pi's `settings.json`, storing only the values that differ from the defaults and keeping the rest of the file. The old `transcript.json` is no longer read, so choices saved there do not carry over.
 - List tool names in `stereoView.conversationTools` to show their cards in the Conversation pane instead of Activity, such as `"ask_user_question"`. The card keeps its own rendering; grouping and compact rows do not apply to it.
+- In combined mode, fold thinking over `stereoView.thinkingFold.foldThreshold` lines into a fixed-height card: a live tail preview of `previewLines` lines while streaming, a label once completed, full text on click. The old `thinking-fold` defaults (threshold 15, tail 5, auto behaviors) carry over as the defaults.
 
 ### Fixed
 

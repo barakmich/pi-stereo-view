@@ -147,6 +147,11 @@ class TranscriptColumns extends HStack {
     const entry = this.entries.find(entry => entry.component === component);
     if (entry) entry.basis = width;
   }
+  /** Show or hide one pane's slot; the combined single pane hides Conversation this way. */
+  setPaneVisible(component: Component, visible: boolean): void {
+    const entry = this.entries.find(entry => entry.component === component);
+    if (entry) entry.visible = () => visible;
+  }
 }
 
 class TranscriptRows extends VStack {
@@ -158,6 +163,11 @@ class TranscriptRows extends VStack {
         entry.minSize = chatMinimum;
       } else if (entry.minSize !== undefined) entry.minSize = activityMinimum;
     }
+  }
+  /** Show or hide one pane's slot; the combined single pane hides Conversation this way. */
+  setPaneVisible(component: Component, visible: boolean): void {
+    const entry = this.entries.find(entry => entry.component === component);
+    if (entry) entry.visible = () => visible;
   }
 }
 
@@ -390,7 +400,8 @@ export class TranscriptLayout {
       durations: () => this.preferences.showToolDurations,
       usage: () => this.preferences.showModelUsage,
     };
-    const index = new NativeContentIndex(document, this.nested, () => this.preferences.nestedTree, metrics.usage, () => this.conversationTools());
+    const index = new NativeContentIndex(document, this.nested, () => this.preferences.nestedTree, metrics.usage, () => this.conversationTools(),
+      () => this.preferences.mode === "combined" ? { fold: this.preferences.thinkingFold, expanded: this.expandedThinking, toggle: source => this.toggleThinking(source) } : undefined);
     this.index = index;
     // With turns off, every turn setting keeps its value but nothing marks, highlights or jumps.
     const on = (): boolean => this.preferences.turns;
@@ -495,6 +506,14 @@ export class TranscriptLayout {
       this.chatHeaderHeight = chatHeaderRows - chatSearch;
       const chatMin = paneMinimum(minimum, chatHeaderRows, chatSearch);
       const activityMin = paneMinimum(minimum, activityHeaderRows, activitySearch);
+      if (this.preferences.mode === "combined") {
+        // One full-width pane over the whole history; the Conversation pane stays hidden until the split returns.
+        for (const stack of [columns, rows]) stack.setPaneVisible(chatPane, false);
+        const fits = width >= MIN_ACTIVITY && historyHeight >= activityMin;
+        this.fallback = !fits;
+        return fits;
+      }
+      for (const stack of [columns, rows]) stack.setPaneVisible(chatPane, true);
       const minimumWidth = !this.zoom && this.preferences.layout === "columns" ? MIN_CHAT + MIN_ACTIVITY + 1 : MIN_CHAT;
       // A Pi window shown in combined history counts as not fitting: Pi's own history and dock take the screen.
       const fits = !combinedWindow && width >= minimumWidth && historyHeight >= requiredHistory(chatMin, activityMin);
@@ -712,9 +731,8 @@ export class TranscriptLayout {
         // An error here would reach Pi's render loop and end Pi; stop the split instead.
         try {
           this.timestamps.beginFrame();
-          // Combined history draws Pi's own document, so the shared index waits until the split is shown again.
-          // Pi-Bolt can then keep releasing the settled messages it draws itself.
-          if (this.preferences.mode === "split" && !this.failed) {
+          // Combined draws the fork's own single pane, so the shared index frames there too.
+          if ((this.preferences.mode === "split" || this.preferences.mode === "combined") && !this.failed) {
             index.beginFrame();
             activityDocument.beginFrame(true);
             chatDocument.beginFrame(true);
@@ -1064,6 +1082,13 @@ export class TranscriptLayout {
     const list = this.preferences.conversationTools;
     if (!this.conversationToolSet || this.conversationToolSet.list !== list) this.conversationToolSet = { list, set: new Set(list) };
     return this.conversationToolSet.set;
+  }
+  /** Thinking blocks the user expanded in the combined-mode single pane; collapsed again on a second click. */
+  private expandedThinking = new Set<object>();
+  private toggleThinking(source: object): void {
+    if (this.expandedThinking.has(source)) this.expandedThinking.delete(source);
+    else this.expandedThinking.add(source);
+    this.host?.requestRender();
   }
 
   private minimumPaneHeight(): number {
