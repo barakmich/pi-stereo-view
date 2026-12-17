@@ -1070,6 +1070,18 @@ export class TranscriptLayout {
   }
   /** Thinking blocks the user expanded in the combined-mode single pane; collapsed again on a second click. */
   private expandedThinking = new Set<object>();
+
+  /** ctrl+t: expand every folded thinking card, or collapse them all when any is expanded. */
+  toggleFolded(): void {
+    const folded = this.index?.folded();
+    if (!folded || folded.size === 0) return;
+    const anyExpanded = [...folded].some(source => this.expandedThinking.has(source));
+    for (const source of folded) {
+      if (anyExpanded) this.expandedThinking.delete(source);
+      else this.expandedThinking.add(source);
+    }
+    this.host?.requestRender();
+  }
   private toggleThinking(source: object): void {
     if (this.expandedThinking.has(source)) this.expandedThinking.delete(source);
     else this.expandedThinking.add(source);

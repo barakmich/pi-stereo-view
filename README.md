@@ -247,7 +247,7 @@ Your layout, panel order, sizes, compact Activity choice, turn marks, hover, Go 
 
 Stereo View saves those choices under the `stereoView` key of Pi's `settings.json`, storing only the values that differ from the defaults and keeping every other key in the file. A list named `stereoView.conversationTools` moves a tool's card from Activity to the Conversation pane — `["ask_user_question"]`, for example, keeps a question in the flow of the conversation.
 
-Combined mode folds long thinking into fixed-height cards. Thinking over `stereoView.thinkingFold.foldThreshold` lines becomes a card: a live tail preview of `previewLines` lines while streaming, a single label line once completed, and the full text on a click. `streamingBehavior` and `completedBehavior` — `auto`, `preview`, `collapse` or `full` — override the auto behavior per state.
+Combined mode folds long thinking into fixed-height cards. Thinking over `stereoView.thinkingFold.foldThreshold` lines becomes a card: a live tail preview of `previewLines` lines while streaming, a single label line once completed, and the full text on a click or with `ctrl+t`, which expands or collapses every folded card. `streamingBehavior` and `completedBehavior` — `auto`, `preview`, `collapse` or `full` — override the auto behavior per state.
 
 - Tested with Pi 1.6.0. Requires Node.js 22.19 or newer.
 - Regular mode shows one combined history.

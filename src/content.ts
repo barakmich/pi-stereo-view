@@ -218,6 +218,13 @@ export class NativeContentIndex {
   private readonly foldState = new WeakMap<NativeAssistant, { positions: number[]; natives: Component[] }>();
   /** Folded cards per assistant and run, reused while text and streaming state stay unchanged. */
   private readonly foldCards = new WeakMap<NativeAssistant, Map<number, { text: string; streaming: boolean; card: Component }>>();
+  /** Assistants folded in the current pass, refreshed by every fold pass. */
+  private readonly foldedNow = new Set<NativeAssistant>();
+
+  /** Assistants whose thinking is folded right now, for the ctrl+t toggle. */
+  folded(): ReadonlySet<object> {
+    return this.foldedNow;
+  }
 
   private usageEnabled = false;
   private pass?: { active: boolean; verified?: { children: Component[]; length: number; last?: Component; parts: number; revision: number; trees: boolean; usage: boolean } };
@@ -535,6 +542,7 @@ export class NativeContentIndex {
 
   /** Run the fold pass over every assistant in the current classification, each frame. */
   private foldPass(): void {
+    this.foldedNow.clear();
     for (const source of new Set(this.content.map(entry => entry.source))) {
       const assistant = source as NativeAssistant;
       if (!assistant.contentContainer) continue;
@@ -577,12 +585,14 @@ export class NativeContentIndex {
       const current = children[position];
       if (current === undefined) continue;
       const text = kids[i].text;
-      const folded = options !== undefined && !!text.trim() && (streaming || text.split("\n").length > options.fold.foldThreshold);
+      const folded = options !== undefined && !!text.trim() && text.split("\n").length > options.fold.foldThreshold;
       if (folded) {
         const card = this.cardFor(source, i, text, streaming, options);
         if (current !== card) children[position] = card;
-      } else if (this.foldCards.get(source)?.get(i)?.card === current) {
-        children[position] = state.natives[i];
+        this.foldedNow.add(source);
+      } else {
+        if (this.foldCards.get(source)?.get(i)?.card === current) children[position] = state.natives[i];
+        this.foldedNow.delete(source);
       }
     }
   }
