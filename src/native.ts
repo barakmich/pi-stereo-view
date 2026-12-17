@@ -207,10 +207,17 @@ export class NativeDocument extends Container {
   private followUp = false;
   private readonly print: unknown[] = [];
   private readonly annotations = new WeakMap<Component, BlockAnnotation>();
+  /** The entries this document shows: a fixed pane, or one resolved per frame ("all" = whole history). */
+  private readonly paneOf = (): Pane | undefined => {
+    const pane = typeof this.pane === "function" ? this.pane() : this.pane;
+    return pane === "all" ? undefined : pane;
+  };
+  /** A concrete pane for helpers that need one; a whole-history document lives in the Activity pane. */
+  private readonly paneFor = (): Pane => this.paneOf() ?? "activity";
 
   constructor(
     private readonly source: Container,
-    private readonly pane: Pane,
+    private readonly pane: Pane | (() => Pane | "all"),
     private readonly timestamps: TranscriptTimestamps,
     private readonly theme: () => Theme,
     private readonly timestampGutter: () => number,
@@ -246,7 +253,7 @@ export class NativeDocument extends Container {
     this.frameWidth = undefined;
     if (!indexStarted) this.index.beginFrame();
     // Blocks are only added from the current entries, so an unchanged index has nothing to release.
-    const entries = this.index.entries(this.pane);
+    const entries = this.index.entries(this.paneOf());
     if (this.compactBlocks.size && entries !== this.releasedFor) {
       this.releasedFor = entries;
       const present = new Set(entries.map(entry => entry.source));
@@ -262,7 +269,7 @@ export class NativeDocument extends Container {
     const chat = this.source.children[2] as Container;
     if (!Array.isArray(chat?.children)) throw new Error("Pi's history document is not supported");
     this.timestamps.checkHistory(chat.children);
-    this.index.entries(this.pane);
+    this.index.entries(this.paneOf());
     this.checked = true;
   }
 
@@ -290,7 +297,7 @@ export class NativeDocument extends Container {
 
   /** Read full saved text from the current native branch, including collapsed blocks. */
   searchEntries(): SearchEntry[] {
-    return this.index.entries(this.pane).flatMap(entry => {
+    return this.index.entries(this.paneOf()).flatMap(entry => {
       const saved = entry.search(this.lastWidth);
       return saved.text.trim() ? [{ source: entry.source, ...saved }] : [];
     });
@@ -298,7 +305,7 @@ export class NativeDocument extends Container {
 
   /** Keyboard choices are built only when requested; callbacks recheck current ownership. */
   copyBlocks(): { label: string; copy: () => void }[] {
-    return this.index.entries(this.pane).filter(entry => entry.compact).map((entry, index) => {
+    return this.index.entries(this.paneOf()).filter(entry => entry.compact).map((entry, index) => {
       const saved = entry.search(this.lastWidth);
       const preview = searchText(saved.text).replace(/\s+/g, " ").slice(0, 80);
       return { label: `${index + 1}. ${saved.label}: ${preview}`, copy: () => this.copyBlock(entry.source) };
@@ -306,12 +313,12 @@ export class NativeDocument extends Container {
   }
 
   private copyBlock(source: Component): void {
-    const entry = this.disposed ? undefined : this.index.entries(this.pane).find(entry => entry.source === source);
+    const entry = this.disposed ? undefined : this.index.entries(this.paneOf()).find(entry => entry.source === source);
     this.copy?.(entry ? this.index.copy(entry, this.lastWidth) : undefined);
   }
   /** Reject hits whose native owner was removed by a branch change or history rebuild. */
   containsSearchHit(hit: SearchHit): boolean {
-    return this.index.contains(hit.entry.source, this.pane);
+    return this.index.contains(hit.entry.source, this.paneOf());
   }
   /** Reveal one selected block without replacing its native renderer. */
   reveal(hit: SearchHit, query = ""): boolean {
@@ -442,7 +449,7 @@ export class NativeDocument extends Container {
   }
   /** Clicking a compact row's clock opens its point of history in the other panel. */
   private clockJump(source: Component): (() => void) | undefined {
-    return this.goToClock() ? () => this.turns?.jump(this.pane, source) : undefined;
+    return this.goToClock() ? () => this.turns?.jump(this.paneFor(), source) : undefined;
   }
 
   /**
@@ -454,7 +461,7 @@ export class NativeDocument extends Container {
     this.measureAll = true;
     this.frameWidth = undefined;
     try { this.render(this.lastOuter); } finally { this.measureAll = false; }
-    const entries = this.index.entries(this.pane);
+    const entries = this.index.entries(this.paneOf());
     for (let index = entries.findIndex(entry => entry.source === source); index >= 0; index--) {
       const segment = this.segments.get(entries[index].source);
       if (segment?.build !== this.buildId || !segment.lines.length) continue;
@@ -486,7 +493,7 @@ export class NativeDocument extends Container {
         clockAction: () => this.clockJump(entry.source),
         expanded: () => this.toolOpen(entry.source),
         toggle: () => {
-          if (!this.index.contains(entry.source, this.pane)) return;
+          if (!this.index.contains(entry.source, this.paneOf())) return;
           this.beforeExpand();
           if (this.toolOpen(entry.source)) { this.openTools.delete(entry.source); if (this.searchTool === entry.source) this.clearSearch(); }
           else { this.openTools.add(entry.source); entry.search(this.lastWidth).reveal?.(); }
@@ -517,7 +524,7 @@ export class NativeDocument extends Container {
         expanded: () => this.groupOpen(this.groups.get(source)!),
         toggle: () => {
           const current = this.groups.get(source);
-          if (!current || !this.index.contains(source, this.pane)) return;
+          if (!current || !this.index.contains(source, this.paneOf())) return;
           this.beforeExpand();
           if (this.groupOpen(current)) { this.openGroups.delete(source); if (current.calls.some(call => call.source === this.searchTool)) this.clearSearch(); }
           else this.openGroups.add(source);
@@ -551,7 +558,7 @@ export class NativeDocument extends Container {
         }, () => this.clockBackground(component), {
           clock: () => this.goToClock(),
           button: () => { const goTo = this.turns?.goTo(); return goTo === "button" || goTo === "both"; },
-          go: () => this.turns?.jump(this.pane, component),
+          go: () => this.turns?.jump(this.paneFor(), component),
         }, () => this.annotations.get(routed));
       this.stamped.set(routed, stamped);
     }
@@ -662,8 +669,8 @@ export class NativeDocument extends Container {
     this.timestamps.prepare(chat.children);
     this.lastWidth = width;
     this.positions.clear();
-    if (this.excerpt && !this.index.contains(this.excerpt.entry.source, this.pane)) this.excerpt = undefined;
-    if (this.searchAnchor && !this.index.contains(this.searchAnchor.entry.source, this.pane)) this.searchAnchor = undefined;
+    if (this.excerpt && !this.index.contains(this.excerpt.entry.source, this.paneOf())) this.excerpt = undefined;
+    if (this.searchAnchor && !this.index.contains(this.searchAnchor.entry.source, this.paneOf())) this.searchAnchor = undefined;
     const locateMatch = this.searchAnchor !== undefined || this.excerpt !== undefined;
     let row = 0;
     let visibleBlock = false;
@@ -676,9 +683,9 @@ export class NativeDocument extends Container {
     if (this.streamActive) this.streamer!.observe(this.index.entries());
     else this.streamer?.clear();
     this.updateGroups(display.group);
-    const searched = this.searchAnchor ? this.index.entries(this.pane).find(entry => entry.source === this.searchAnchor!.entry.source) : undefined;
+    const searched = this.searchAnchor ? this.index.entries(this.paneOf()).find(entry => entry.source === this.searchAnchor!.entry.source) : undefined;
     this.searchTool = searched?.owner;
-    const entries = this.index.entries(this.pane);
+    const entries = this.index.entries(this.paneOf());
     const trees = this.treesFor(entries);
     const view = locateMatch || this.measureAll ? undefined : this.viewport?.();
     // The first frame and search measure every entry; later frames reuse offscreen rows.
