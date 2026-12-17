@@ -419,7 +419,7 @@ export class TranscriptLayout {
         void this.goTo(from, source).catch(error => this.warn("Could not open the other panel: " + String(error)));
       },
     };
-    const activityDocument = new NativeDocument(document, "activity", this.timestamps, this.theme, timestampGutter, showTimestamps,
+    const activityDocument = new NativeDocument(document, () => this.preferences.mode === "combined" ? "all" : "activity", this.timestamps, this.theme, timestampGutter, showTimestamps,
       () => this.activate("activity"), false, index, this.copy, showCopyButtons,
       () => ({ compact: this.preferences.compactTools, group: this.preferences.groupTools }), this.getTools,
       () => { if (this.activity) this.activity.scrollTo(this.activity.scrollTop, { disableFollow: true }); }, () => this.preferences.buttonStyle, {
