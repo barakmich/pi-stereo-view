@@ -9,7 +9,7 @@ const arrangement = {
   showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32,
   showTimestamps: false, showCopyButtons: false, showToolDurations: true, showModelUsage: false, compactTools: true, groupTools: false, nestedTree: false, streamTools: true, streamDelay: 8, buttonStyle: "icons",
   turns: true, turnClock: false, turnStripe: "line", turnBackground: true, turnSeparator: true, turnClockMix: 20, turnStripeMix: 50,
-  thinkingFold: { foldThreshold: 30, previewLines: 5, streamingBehavior: "auto", completedBehavior: "auto" },
+  thinkingFold: { foldThreshold: 30, streamingBehavior: "auto", completedBehavior: "auto" },
   turnBackgroundMix: 3, turnHoverMix: 40, turnHoverColor: "#3b82f6", turnHover: false, goTo: "button", piWindows: "maximize",
 } as const;
 

@@ -524,10 +524,12 @@ export class NativeContentIndex {
       render: width => {
         const expanded = options.expanded.has(source);
         const show = expanded ? "full" : configured === "auto" ? (streaming ? "preview" : "collapse") : configured;
-        const lines = wrapTextWithAnsi(text, width);
-        const body = show === "preview" ? lines.slice(-options.fold.previewLines) : show === "full" ? lines : [];
-        const hint = show === "full" || lines.length <= options.fold.previewLines ? "" : expanded ? " [collapse]" : " [expand]";
-        return [options.theme().fg("dim", `Thinking… ${lines.length} lines${hint}`), ...body.map(line => options.theme().fg("dim", line))];
+        const lines = wrapTextWithAnsi(text, width - 1);
+        const body = show === "preview" ? lines.slice(-options.fold.foldThreshold) : show === "full" ? lines : [];
+        const hint = show === "full" || lines.length <= options.fold.foldThreshold ? "" : expanded ? " [collapse]" : " [expand]";
+        // Native thinking blocks render italic in the thinkingText color with a left pad; match them.
+        const style = (line: string): string => " " + options.theme().italic(options.theme().fg("thinkingText", line));
+        return [style(`Thinking… ${lines.length} lines${hint}`), ...body.map(style)];
       },
       invalidate() {},
     }, event => {

@@ -418,9 +418,9 @@ test("combined mode folds long thinking into cards on the native log and restore
     return source;
   };
   const thinking = Array.from({ length: 20 }, (_, i) => "line " + i).join("\n");
-  const fold = { foldThreshold: 15, previewLines: 5, streamingBehavior: "auto" as const, completedBehavior: "auto" as const };
+  const fold = { foldThreshold: 15, streamingBehavior: "auto" as const, completedBehavior: "auto" as const };
   const expanded = new Set<object>();
-  const theme = () => ({ fg: (_color: string, text: string) => text }) as unknown as import("@earendil-works/pi-coding-agent").Theme;
+  const theme = () => ({ fg: (_color: string, text: string) => text, italic: (text: string) => text }) as unknown as import("@earendil-works/pi-coding-agent").Theme;
   const assistant = new AssistantMessageComponent();
   assistant.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking }], stopReason: "stop" };
   let folding = true;
@@ -443,7 +443,7 @@ test("combined mode folds long thinking into cards on the native log and restore
   const live = new NativeContentIndex(makeSource([streaming]), new NestedCalls(), () => true, () => false,
     () => new Set<string>(), () => ({ fold, expanded, toggle: () => undefined, theme }));
   live.entries("activity");
-  expect(streaming.contentContainer.children[3].render(80)).toHaveLength(6);
+  expect(streaming.contentContainer.children[3].render(80)).toHaveLength(16);
   const streamingShort = new AssistantMessageComponent();
   streamingShort.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking: "one\ntwo" }], stopReason: "pending" };
   const liveShort = new NativeContentIndex(makeSource([streamingShort]), new NestedCalls(), () => true, () => false,
