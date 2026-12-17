@@ -449,7 +449,7 @@ test("combined mode folds long thinking into cards on the native log and restore
   const liveShort = new NativeContentIndex(makeSource([streamingShort]), new NestedCalls(), () => true, () => false,
     () => new Set<string>(), () => ({ fold, expanded, toggle: () => undefined, theme }));
   liveShort.entries("activity");
-  expect(streamingShort.contentContainer.children[3].render(80)).toHaveLength(3);
+  expect(visible(streamingShort.contentContainer.children[3] as Container)).toContain("REASONING");
   const short = new AssistantMessageComponent();
   short.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking: "one\ntwo" }], stopReason: "stop" };
   const kept = new NativeContentIndex(makeSource([short]), new NestedCalls(), () => true, () => false,

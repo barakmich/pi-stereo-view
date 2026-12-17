@@ -482,6 +482,7 @@ export default async function transcript(pi: ExtensionAPI): Promise<void> {
     },
   });
   pi.registerShortcut("ctrl+alt+t", { description: "Toggle split history", handler: async () => toggle() });
+  pi.registerShortcut("ctrl+t", { description: "Expand or collapse folded thinking in combined view", handler: async () => layout?.toggleFolded() });
   pi.registerShortcut("ctrl+alt+s", { description: "Swap stereo-view panels", handler: async () => layout?.swap() });
   for (const key of ["ctrl+alt+up", "ctrl+alt+down"] as const) {
     pi.registerShortcut(key, { description: "Move keyboard scrolling to the other stereo-view panel", handler: async () => {
