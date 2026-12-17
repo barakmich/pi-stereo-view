@@ -391,7 +391,7 @@ export class TranscriptLayout {
       usage: () => this.preferences.showModelUsage,
     };
     const index = new NativeContentIndex(document, this.nested, () => this.preferences.nestedTree, metrics.usage, () => this.conversationTools(),
-      () => this.preferences.mode === "combined" ? { fold: this.preferences.thinkingFold, expanded: this.expandedThinking, toggle: source => this.toggleThinking(source) } : undefined);
+      () => this.preferences.mode === "combined" ? { fold: this.preferences.thinkingFold, expanded: this.expandedThinking, toggle: source => this.toggleThinking(source), theme: () => this.theme() } : undefined);
     this.index = index;
     // With turns off, every turn setting keeps its value but nothing marks, highlights or jumps.
     const on = (): boolean => this.preferences.turns;
