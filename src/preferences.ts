@@ -7,10 +7,8 @@ type ThinkingBehavior = typeof THINKING_BEHAVIORS[number];
 
 /** What a folded thinking block shows: a live tail preview, the label only, or the full text. */
 export interface ThinkingFold {
-  /** Thinking at or under this many lines renders in full; longer thinking folds into a card. */
+  /** Thinking at or under this many lines renders in full; longer thinking folds into a card of that height. */
   foldThreshold: number;
-  /** Lines of a thinking block's tail the card shows while previewing. */
-  previewLines: number;
   /** What a streaming block shows; auto previews the live tail. */
   streamingBehavior: ThinkingBehavior;
   /** What a completed block shows; auto collapses to the label. */
@@ -106,7 +104,7 @@ export const defaults: Preferences = {
   turns: true, turnClock: true, turnStripe: "block", turnBackground: false, turnSeparator: true,
   turnClockMix: 10, turnStripeMix: 20, turnBackgroundMix: 8, turnHoverMix: 10, turnHoverColor: "#808080", turnHover: true, goTo: "both", piWindows: "combined",
   conversationTools: [],
-  thinkingFold: { foldThreshold: 15, previewLines: 5, streamingBehavior: "auto", completedBehavior: "auto" },
+  thinkingFold: { foldThreshold: 15, streamingBehavior: "auto", completedBehavior: "auto" },
 };
 
 /** One-color hover choices offered in settings besides each turn's own hue; any `#rrggbb` can be typed in. */
@@ -172,7 +170,6 @@ export async function loadPreferences(file: string): Promise<Preferences> {
   const foldRecord = (record.thinkingFold ?? {}) as Record<string, unknown>;
   const thinkingFold: ThinkingFold = {
     foldThreshold: foldRecord.foldThreshold === undefined ? defaults.thinkingFold.foldThreshold : foldRecord.foldThreshold as number,
-    previewLines: foldRecord.previewLines === undefined ? defaults.thinkingFold.previewLines : foldRecord.previewLines as number,
     streamingBehavior: foldRecord.streamingBehavior === undefined ? defaults.thinkingFold.streamingBehavior : foldRecord.streamingBehavior as ThinkingBehavior,
     completedBehavior: foldRecord.completedBehavior === undefined ? defaults.thinkingFold.completedBehavior : foldRecord.completedBehavior as ThinkingBehavior,
   };
@@ -192,7 +189,6 @@ export async function loadPreferences(file: string): Promise<Preferences> {
       typeof turnHover !== "boolean" || !GO_TO.includes(goTo as GoTo) || !PI_WINDOWS.includes(piWindows as PiWindows) ||
       !Array.isArray(conversationTools) || conversationTools.some(tool => typeof tool !== "string") ||
       !Number.isInteger(thinkingFold.foldThreshold) || thinkingFold.foldThreshold < 1 || thinkingFold.foldThreshold > 240 ||
-      !Number.isInteger(thinkingFold.previewLines) || thinkingFold.previewLines < 1 || thinkingFold.previewLines > 240 ||
       !THINKING_BEHAVIORS.includes(thinkingFold.streamingBehavior) || !THINKING_BEHAVIORS.includes(thinkingFold.completedBehavior)) {
     throw new Error("Invalid pi-stereo-view preferences");
   }
