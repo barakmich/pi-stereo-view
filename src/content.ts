@@ -1,8 +1,16 @@
-import { Container, Markdown, Text, stripTerminalSequences, type Component } from "@earendil-works/pi-tui";
+import { Container, Markdown, MouseRegion, Text, stripTerminalSequences, wrapTextWithAnsi, type Component } from "@earendil-works/pi-tui";
+import type { ThinkingFold } from "./preferences.ts";
 import { searchText, type SearchEntry } from "./search.ts";
 import { NestedCalls } from "./nested-calls.ts";
 import { sameValues } from "./render-cache.ts";
 import { usageLabel, type RecordedUsage, type ToolMetrics } from "./recorded-metrics.ts";
+
+/** Folding state the combined-mode single pane hands to thinking entries; undefined keeps native rendering. */
+export interface ThinkingCardOptions {
+  fold: ThinkingFold;
+  expanded: ReadonlySet<object>;
+  toggle: (source: object) => void;
+}
 
 export type Pane = "activity" | "chat";
 export type ContentKind = "dialogue" | "system" | "thinking" | "tool" | "shell";
@@ -214,7 +222,8 @@ export class NativeContentIndex {
    */
   constructor(private readonly source: Container, readonly nested = new NestedCalls(), readonly nestedTrees: () => boolean = () => true,
     private readonly showUsage: () => boolean = () => false,
-    private readonly conversationTools: () => ReadonlySet<string> = () => noConversationTools) {}
+    private readonly conversationTools: () => ReadonlySet<string> = () => noConversationTools,
+    private readonly thinkingCards: () => ThinkingCardOptions | undefined = () => undefined) {}
 
   /**
    * Native history cannot change while Pi lays out one frame, so the panes of a pass
@@ -488,6 +497,35 @@ export class NativeContentIndex {
     } };
   }
 
+  /**
+   * A folded thinking card for combined mode: a fixed-height tail preview while streaming, a label once completed,
+   * and the full text once expanded by click. Under the fold threshold, or outside combined mode, entries stay native.
+   */
+  private thinkingCard(source: NativeAssistant): Component | undefined {
+    const options = this.thinkingCards();
+    if (!options) return undefined;
+    const text = (source.lastMessage?.content ?? []).filter(block => block.type === "thinking")
+      .map(block => block.thinking ?? "").join("\n\n");
+    if (!text.trim() || text.split("\n").length <= options.fold.foldThreshold) return undefined;
+    const streaming = source.lastMessage?.stopReason === "pending";
+    const configured = streaming ? options.fold.streamingBehavior : options.fold.completedBehavior;
+    return new MouseRegion({
+      render: width => {
+        const expanded = options.expanded.has(source);
+        const show = expanded ? "full" : configured === "auto" ? (streaming ? "preview" : "collapse") : configured;
+        const lines = wrapTextWithAnsi(text, width);
+        const body = show === "preview" ? lines.slice(-options.fold.previewLines) : show === "full" ? lines : [];
+        const hint = show === "full" || lines.length <= options.fold.previewLines ? "" : expanded ? " [collapse]" : " [expand]";
+        return [`Thinking… ${lines.length} lines${hint}`, ...body];
+      },
+      invalidate() {},
+    }, event => {
+      if (event.button !== "left" || event.type !== "click") return undefined;
+      options.toggle(source);
+      return { handled: true, render: true };
+    });
+  }
+
   private assistantEntries(source: NativeAssistant, spacing: Component[]): ContentEntry[] {
     // Native rendering creates one child per visible text block or consecutive thinking run.
     // Match those children to semantic content before projecting; a Text diagnostic is not thinking.
@@ -517,7 +555,11 @@ export class NativeContentIndex {
     const usagePane = groups.chat.length ? "chat" : "activity";
     const usageOnly = this.usageEnabled && !groups.chat.length && !groups.activity.length && !!usageLabel(responseUsage(), "response");
     for (const pane of ["chat", "activity"] as const) {
-      const parts = groups[pane];
+      let parts = groups[pane];
+      if (pane === "activity") {
+        const card = this.thinkingCard(source);
+        if (card) parts = [card];
+      }
       if (!parts.length && !(usageOnly && pane === usagePane)) continue;
       let view = views[pane];
       if (!view) {

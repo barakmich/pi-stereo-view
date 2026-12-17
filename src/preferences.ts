@@ -2,6 +2,21 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
+const THINKING_BEHAVIORS = ["auto", "preview", "collapse", "full"] as const;
+type ThinkingBehavior = typeof THINKING_BEHAVIORS[number];
+
+/** What a folded thinking block shows: a live tail preview, the label only, or the full text. */
+export interface ThinkingFold {
+  /** Thinking at or under this many lines renders in full; longer thinking folds into a card. */
+  foldThreshold: number;
+  /** Lines of a thinking block's tail the card shows while previewing. */
+  previewLines: number;
+  /** What a streaming block shows; auto previews the live tail. */
+  streamingBehavior: ThinkingBehavior;
+  /** What a completed block shows; auto collapses to the label. */
+  completedBehavior: ThinkingBehavior;
+}
+
 /** Display state; mode and zoom are session-only, while arrangement and display choices are saved. */
 export interface Preferences {
   mode: "split" | "combined";
@@ -64,6 +79,8 @@ export interface Preferences {
   piWindows: PiWindows;
   /** Tool names whose cards belong in the Conversation pane rather than Activity, such as ask_user_question. */
   conversationTools: string[];
+  /** How combined mode folds long thinking blocks into fixed-height cards. */
+  thinkingFold: ThinkingFold;
 }
 
 export type TurnStripe = "off" | "block" | "line";
@@ -89,6 +106,7 @@ export const defaults: Preferences = {
   turns: true, turnClock: true, turnStripe: "block", turnBackground: false, turnSeparator: true,
   turnClockMix: 10, turnStripeMix: 20, turnBackgroundMix: 8, turnHoverMix: 10, turnHoverColor: "#808080", turnHover: true, goTo: "both", piWindows: "combined",
   conversationTools: [],
+  thinkingFold: { foldThreshold: 15, previewLines: 5, streamingBehavior: "auto", completedBehavior: "auto" },
 };
 
 /** One-color hover choices offered in settings besides each turn's own hue; any `#rrggbb` can be typed in. */
@@ -151,6 +169,13 @@ export async function loadPreferences(file: string): Promise<Preferences> {
   const goTo = record.goTo === undefined ? defaults.goTo : record.goTo;
   const piWindows = record.piWindows === undefined ? defaults.piWindows : record.piWindows;
   const conversationTools = record.conversationTools === undefined ? defaults.conversationTools : record.conversationTools;
+  const foldRecord = (record.thinkingFold ?? {}) as Record<string, unknown>;
+  const thinkingFold: ThinkingFold = {
+    foldThreshold: foldRecord.foldThreshold === undefined ? defaults.thinkingFold.foldThreshold : foldRecord.foldThreshold as number,
+    previewLines: foldRecord.previewLines === undefined ? defaults.thinkingFold.previewLines : foldRecord.previewLines as number,
+    streamingBehavior: foldRecord.streamingBehavior === undefined ? defaults.thinkingFold.streamingBehavior : foldRecord.streamingBehavior as ThinkingBehavior,
+    completedBehavior: foldRecord.completedBehavior === undefined ? defaults.thinkingFold.completedBehavior : foldRecord.completedBehavior as ThinkingBehavior,
+  };
   if ((side !== "left" && side !== "right") ||
       (chatWidth !== null && (typeof chatWidth !== "number" || !Number.isInteger(chatWidth) ||
         chatWidth < 24 || chatWidth > 240)) ||
@@ -165,22 +190,26 @@ export async function loadPreferences(file: string): Promise<Preferences> {
       !TURN_STRIPES.includes(turnStripe as TurnStripe) || typeof turnBackground !== "boolean" || typeof turnSeparator !== "boolean" ||
       !validMix(turnClockMix) || !validMix(turnStripeMix) || !validMix(turnBackgroundMix) || !validMix(turnHoverMix) || !validHoverColor(turnHoverColor) ||
       typeof turnHover !== "boolean" || !GO_TO.includes(goTo as GoTo) || !PI_WINDOWS.includes(piWindows as PiWindows) ||
-      !Array.isArray(conversationTools) || conversationTools.some(tool => typeof tool !== "string")) {
+      !Array.isArray(conversationTools) || conversationTools.some(tool => typeof tool !== "string") ||
+      !Number.isInteger(thinkingFold.foldThreshold) || thinkingFold.foldThreshold < 1 || thinkingFold.foldThreshold > 240 ||
+      !Number.isInteger(thinkingFold.previewLines) || thinkingFold.previewLines < 1 || thinkingFold.previewLines > 240 ||
+      !THINKING_BEHAVIORS.includes(thinkingFold.streamingBehavior) || !THINKING_BEHAVIORS.includes(thinkingFold.completedBehavior)) {
     throw new Error("Invalid pi-stereo-view preferences");
   }
   // A section may contain mode/zoom. Every session starts with both panels visible.
   return { mode: "split", side, chatWidth, layout, chatHeight, zoom: null, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
     turns, turnClock, turnStripe: turnStripe as TurnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix,
-    turnHoverColor: turnHoverColor.toLowerCase(), turnHover, goTo: goTo as GoTo, piWindows: piWindows as PiWindows, conversationTools: conversationTools as string[] };
+    turnHoverColor: turnHoverColor.toLowerCase(), turnHover, goTo: goTo as GoTo, piWindows: piWindows as PiWindows, conversationTools: conversationTools as string[],
+    thinkingFold };
 }
 
 /** Save the non-default display settings under the file's stereoView key, atomically keeping every other key of a shared settings file. */
 export async function savePreferences(file: string, preferences: Preferences): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
   const { side, chatWidth, layout, chatHeight, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
-    turns, turnClock, turnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix, turnHoverColor, turnHover, goTo, piWindows, conversationTools } = preferences;
+    turns, turnClock, turnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix, turnHoverColor, turnHover, goTo, piWindows, conversationTools, thinkingFold } = preferences;
   const full = { side, chatWidth, layout, chatHeight, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
-    turns, turnClock, turnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix, turnHoverColor, turnHover, goTo, piWindows, conversationTools };
+    turns, turnClock, turnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix, turnHoverColor, turnHover, goTo, piWindows, conversationTools, thinkingFold };
   // A missing key reads back as its default, so only the keys that differ are stored.
   const saved = Object.fromEntries(Object.entries(full)
     .filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(defaults[key as keyof Preferences])));

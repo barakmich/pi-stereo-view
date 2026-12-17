@@ -22,7 +22,8 @@ class MouseRegion extends Container {}
 class AssistantMessageComponent extends Container {
   contentContainer = new Container();
   hasToolCalls = false;
-  lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking: "REASONING" }] };
+  lastMessage: { content: { type: string; text?: string; thinking?: string }[]; stopReason?: string } =
+    { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking: "REASONING" }] };
   revealed = false;
   private nativeChildren: Component[] = [];
   constructor() {
@@ -404,4 +405,37 @@ test("a tool named in the conversation settings keeps its card in the Conversati
   expect(chat.map(entry => entry.source)).toContain(ask);
   expect(conversation.entries("activity").map(entry => entry.source)).not.toContain(ask);
   expect(chat.find(entry => entry.source === ask)?.search(80).label).toBe("ask_user_question");
+});
+
+test("combined-mode thinking cards fold long thinking, preview the tail, and expand on click", () => {
+  const makeSource = (children: Component[]): Container => {
+    const source = new Container();
+    source.addChild(new Container());
+    source.addChild(new Container());
+    const history = new Container();
+    for (const child of children) history.addChild(child);
+    source.addChild(history);
+    return source;
+  };
+  const thinking = Array.from({ length: 20 }, (_, i) => "line " + i).join("\n");
+  const assistant = new AssistantMessageComponent();
+  assistant.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking }], stopReason: "stop" };
+  const short = new AssistantMessageComponent();
+  short.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking: "one\ntwo" }], stopReason: "stop" };
+  const fold = { foldThreshold: 15, previewLines: 5, streamingBehavior: "auto" as const, completedBehavior: "auto" as const };
+  const expanded = new Set<object>();
+  const cards = () => ({ fold, expanded, toggle: () => expanded.add(assistant) });
+  const index = new NativeContentIndex(makeSource([assistant, short]), new NestedCalls(), () => true, () => false,
+    () => new Set<string>(), cards);
+  const activity = index.entries("activity");
+  expect(activity[0].component.render(80)).toHaveLength(1);
+  expanded.add(assistant);
+  expect(activity[0].component.render(80)).toHaveLength(21);
+  expanded.delete(assistant);
+  expect(visible(activity[1].component as Container)).toContain("REASONING");
+  const streaming = new AssistantMessageComponent();
+  streaming.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking }], stopReason: "pending" };
+  const live = new NativeContentIndex(makeSource([streaming]), new NestedCalls(), () => true, () => false,
+    () => new Set<string>(), () => ({ fold, expanded, toggle: () => undefined }));
+  expect(live.entries("activity")[0].component.render(80)).toHaveLength(6);
 });
