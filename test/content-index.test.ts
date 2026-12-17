@@ -407,7 +407,7 @@ test("a tool named in the conversation settings keeps its card in the Conversati
   expect(chat.find(entry => entry.source === ask)?.search(80).label).toBe("ask_user_question");
 });
 
-test("combined-mode thinking cards fold long thinking, preview the tail, and expand on click", () => {
+test("combined mode folds long thinking into cards on the native log and restores it in split", () => {
   const makeSource = (children: Component[]): Container => {
     const source = new Container();
     source.addChild(new Container());
@@ -418,24 +418,35 @@ test("combined-mode thinking cards fold long thinking, preview the tail, and exp
     return source;
   };
   const thinking = Array.from({ length: 20 }, (_, i) => "line " + i).join("\n");
-  const assistant = new AssistantMessageComponent();
-  assistant.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking }], stopReason: "stop" };
-  const short = new AssistantMessageComponent();
-  short.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking: "one\ntwo" }], stopReason: "stop" };
   const fold = { foldThreshold: 15, previewLines: 5, streamingBehavior: "auto" as const, completedBehavior: "auto" as const };
   const expanded = new Set<object>();
-  const cards = () => ({ fold, expanded, toggle: () => expanded.add(assistant) });
-  const index = new NativeContentIndex(makeSource([assistant, short]), new NestedCalls(), () => true, () => false,
-    () => new Set<string>(), cards);
-  const activity = index.entries("activity");
-  expect(activity[0].component.render(80)).toHaveLength(1);
+  const assistant = new AssistantMessageComponent();
+  assistant.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking }], stopReason: "stop" };
+  let folding = true;
+  const index = new NativeContentIndex(makeSource([assistant]), new NestedCalls(), () => true, () => false,
+    () => new Set<string>(), () => folding ? { fold, expanded, toggle: () => expanded.add(assistant) } : undefined);
+  index.entries("activity");
+  const children = assistant.contentContainer.children;
+  expect(children[3].render(80)).toHaveLength(1);
   expanded.add(assistant);
-  expect(activity[0].component.render(80)).toHaveLength(21);
+  index.beginFrame();
+  index.entries("activity");
+  expect(children[3].render(80)).toHaveLength(21);
   expanded.delete(assistant);
-  expect(visible(activity[1].component as Container)).toContain("REASONING");
+  folding = false;
+  index.beginFrame();
+  index.entries("activity");
+  expect(visible(children[3] as Container)).toContain("REASONING");
   const streaming = new AssistantMessageComponent();
   streaming.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking }], stopReason: "pending" };
   const live = new NativeContentIndex(makeSource([streaming]), new NestedCalls(), () => true, () => false,
     () => new Set<string>(), () => ({ fold, expanded, toggle: () => undefined }));
-  expect(live.entries("activity")[0].component.render(80)).toHaveLength(6);
+  live.entries("activity");
+  expect(streaming.contentContainer.children[3].render(80)).toHaveLength(6);
+  const short = new AssistantMessageComponent();
+  short.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking: "one\ntwo" }], stopReason: "stop" };
+  const kept = new NativeContentIndex(makeSource([short]), new NestedCalls(), () => true, () => false,
+    () => new Set<string>(), () => ({ fold, expanded, toggle: () => undefined }));
+  kept.entries("activity");
+  expect(visible(short.contentContainer.children[3] as Container)).toContain("REASONING");
 });

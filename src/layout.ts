@@ -147,11 +147,6 @@ class TranscriptColumns extends HStack {
     const entry = this.entries.find(entry => entry.component === component);
     if (entry) entry.basis = width;
   }
-  /** Show or hide one pane's slot; the combined single pane hides Conversation this way. */
-  setPaneVisible(component: Component, visible: boolean): void {
-    const entry = this.entries.find(entry => entry.component === component);
-    if (entry) entry.visible = () => visible;
-  }
 }
 
 class TranscriptRows extends VStack {
@@ -163,11 +158,6 @@ class TranscriptRows extends VStack {
         entry.minSize = chatMinimum;
       } else if (entry.minSize !== undefined) entry.minSize = activityMinimum;
     }
-  }
-  /** Show or hide one pane's slot; the combined single pane hides Conversation this way. */
-  setPaneVisible(component: Component, visible: boolean): void {
-    const entry = this.entries.find(entry => entry.component === component);
-    if (entry) entry.visible = () => visible;
   }
 }
 
@@ -419,7 +409,7 @@ export class TranscriptLayout {
         void this.goTo(from, source).catch(error => this.warn("Could not open the other panel: " + String(error)));
       },
     };
-    const activityDocument = new NativeDocument(document, () => this.preferences.mode === "combined" ? "all" : "activity", this.timestamps, this.theme, timestampGutter, showTimestamps,
+    const activityDocument = new NativeDocument(document, "activity", this.timestamps, this.theme, timestampGutter, showTimestamps,
       () => this.activate("activity"), false, index, this.copy, showCopyButtons,
       () => ({ compact: this.preferences.compactTools, group: this.preferences.groupTools }), this.getTools,
       () => { if (this.activity) this.activity.scrollTo(this.activity.scrollTop, { disableFollow: true }); }, () => this.preferences.buttonStyle, {
@@ -506,14 +496,8 @@ export class TranscriptLayout {
       this.chatHeaderHeight = chatHeaderRows - chatSearch;
       const chatMin = paneMinimum(minimum, chatHeaderRows, chatSearch);
       const activityMin = paneMinimum(minimum, activityHeaderRows, activitySearch);
-      if (this.preferences.mode === "combined") {
-        // One full-width pane over the whole history; the Conversation pane stays hidden until the split returns.
-        for (const stack of [columns, rows]) stack.setPaneVisible(chatPane, false);
-        const fits = width >= MIN_ACTIVITY && historyHeight >= activityMin;
-        this.fallback = !fits;
-        return fits;
-      }
-      for (const stack of [columns, rows]) stack.setPaneVisible(chatPane, true);
+      // Combined keeps Pi's native log; the fold pass still runs so cards and their restore stay current.
+      if (this.preferences.mode === "combined") { index.beginFrame(); index.entries(); }
       const minimumWidth = !this.zoom && this.preferences.layout === "columns" ? MIN_CHAT + MIN_ACTIVITY + 1 : MIN_CHAT;
       // A Pi window shown in combined history counts as not fitting: Pi's own history and dock take the screen.
       const fits = !combinedWindow && width >= minimumWidth && historyHeight >= requiredHistory(chatMin, activityMin);
@@ -731,8 +715,9 @@ export class TranscriptLayout {
         // An error here would reach Pi's render loop and end Pi; stop the split instead.
         try {
           this.timestamps.beginFrame();
-          // Combined draws the fork's own single pane, so the shared index frames there too.
-          if ((this.preferences.mode === "split" || this.preferences.mode === "combined") && !this.failed) {
+          // Combined history draws Pi's own document, so the shared index waits until the split is shown again.
+          // Pi-Bolt can then keep releasing the settled messages it draws itself.
+          if (this.preferences.mode === "split" && !this.failed) {
             index.beginFrame();
             activityDocument.beginFrame(true);
             chatDocument.beginFrame(true);

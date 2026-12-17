@@ -212,6 +212,10 @@ export class NativeContentIndex {
   private readonly expandedPanels = new WeakMap<Component, Component>();
   private readonly views = new WeakMap<NativeAssistant, Partial<Record<Pane, Container>>>();
   private readonly diagnostics = new WeakMap<NativeAssistant, Component[]>();
+  /** Native thinking children and their positions per assistant, captured by the first fold pass. */
+  private readonly foldState = new WeakMap<NativeAssistant, { positions: number[]; natives: Component[] }>();
+  /** Folded cards per assistant and run, reused while text and streaming state stay unchanged. */
+  private readonly foldCards = new WeakMap<NativeAssistant, Map<number, { text: string; streaming: boolean; card: Component }>>();
 
   private usageEnabled = false;
   private pass?: { active: boolean; verified?: { children: Component[]; length: number; last?: Component; parts: number; revision: number; trees: boolean; usage: boolean } };
@@ -240,6 +244,7 @@ export class NativeContentIndex {
   /** Return the same classification until native ownership or assistant content changes. */
   entries(pane?: Pane): ContentEntry[] {
     this.refresh();
+    this.foldPass();
     if (pane === undefined) return this.content;
     return this.panes[pane] ??= this.content.filter(entry => panes[entry.kind] === pane);
   }
@@ -498,18 +503,15 @@ export class NativeContentIndex {
   }
 
   /**
-   * A folded thinking card for combined mode: a fixed-height tail preview while streaming, a label once completed,
-   * and the full text once expanded by click. Under the fold threshold, or outside combined mode, entries stay native.
+   * Fixed-height thinking card: a tail preview while streaming, a label once completed, full text once expanded.
+   * Used by the fold pass while the split is inactive; click toggles expansion.
    */
-  private thinkingCard(source: NativeAssistant): Component | undefined {
-    const options = this.thinkingCards();
-    if (!options) return undefined;
-    const text = (source.lastMessage?.content ?? []).filter(block => block.type === "thinking")
-      .map(block => block.thinking ?? "").join("\n\n");
-    if (!text.trim() || text.split("\n").length <= options.fold.foldThreshold) return undefined;
-    const streaming = source.lastMessage?.stopReason === "pending";
+  private cardFor(source: NativeAssistant, index: number, text: string, streaming: boolean, options: ThinkingCardOptions): Component {
+    const runs = this.foldCards.get(source) ?? new Map();
+    const cached = runs.get(index);
+    if (cached && cached.text === text && cached.streaming === streaming) return cached.card;
     const configured = streaming ? options.fold.streamingBehavior : options.fold.completedBehavior;
-    return new MouseRegion({
+    const card = new MouseRegion({
       render: width => {
         const expanded = options.expanded.has(source);
         const show = expanded ? "full" : configured === "auto" ? (streaming ? "preview" : "collapse") : configured;
@@ -524,6 +526,63 @@ export class NativeContentIndex {
       options.toggle(source);
       return { handled: true, render: true };
     });
+    runs.set(index, { text, streaming, card });
+    this.foldCards.set(source, runs);
+    return card;
+  }
+
+  /** Run the fold pass over every assistant in the current classification, each frame. */
+  private foldPass(): void {
+    for (const source of new Set(this.content.map(entry => entry.source))) {
+      const assistant = source as NativeAssistant;
+      if (!assistant.contentContainer) continue;
+      this.foldAssistant(assistant, this.thinkingKidsOf(assistant));
+    }
+  }
+
+  /** The thinking runs of one assistant: native child, its text and its position in the native children. */
+  private thinkingKidsOf(source: NativeAssistant): { child: Component; text: string; position: number }[] {
+    const kinds: ContentKind[] = [];
+    forEachRun(source, kind => kinds.push(kind));
+    const blocks = (source.lastMessage?.content ?? []).filter(block => block.type === "thinking");
+    const kids: { child: Component; text: string; position: number }[] = [];
+    let slot = 0;
+    let block = 0;
+    let position = 0;
+    for (const child of source.contentContainer.children) {
+      if (nameOf(child) === "Spacer") { position++; continue; }
+      const kind = kinds[slot++] ?? "system";
+      if (kind === "thinking") kids.push({ child, text: blocks[block]?.thinking ?? "", position });
+      if (kind === "thinking") block++;
+      position++;
+    }
+    return kids;
+  }
+
+  /**
+   * While the split is inactive, swap a long thinking run's native child for its folded card and put the native
+   * child back when the split returns or the run shrinks under the threshold. Positions and native children are
+   * captured once per assistant, so Pi's invalidation that rebuilds its children cannot lose the swap.
+   */
+  private foldAssistant(source: NativeAssistant, kids: { child: Component; text: string; position: number }[]): void {
+    const options = this.thinkingCards();
+    const state = this.foldState.get(source) ?? { positions: kids.map(kid => kid.position), natives: kids.map(kid => kid.child) };
+    this.foldState.set(source, state);
+    const children = source.contentContainer.children;
+    const streaming = source.lastMessage?.stopReason === "pending";
+    for (let i = 0; i < kids.length; i++) {
+      const position = state.positions[i];
+      const current = children[position];
+      if (current === undefined) continue;
+      const text = kids[i].text;
+      const folded = options !== undefined && !!text.trim() && text.split("\n").length > options.fold.foldThreshold;
+      if (folded) {
+        const card = this.cardFor(source, i, text, streaming, options);
+        if (current !== card) children[position] = card;
+      } else if (this.foldCards.get(source)?.get(i)?.card === current) {
+        children[position] = state.natives[i];
+      }
+    }
   }
 
   private assistantEntries(source: NativeAssistant, spacing: Component[]): ContentEntry[] {
@@ -555,11 +614,7 @@ export class NativeContentIndex {
     const usagePane = groups.chat.length ? "chat" : "activity";
     const usageOnly = this.usageEnabled && !groups.chat.length && !groups.activity.length && !!usageLabel(responseUsage(), "response");
     for (const pane of ["chat", "activity"] as const) {
-      let parts = groups[pane];
-      if (pane === "activity") {
-        const card = this.thinkingCard(source);
-        if (card) parts = [card];
-      }
+      const parts = groups[pane];
       if (!parts.length && !(usageOnly && pane === usagePane)) continue;
       let view = views[pane];
       if (!view) {
