@@ -1,4 +1,5 @@
 import { Container, Markdown, MouseRegion, Text, stripTerminalSequences, wrapTextWithAnsi, type Component } from "@earendil-works/pi-tui";
+import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { ThinkingFold } from "./preferences.ts";
 import { searchText, type SearchEntry } from "./search.ts";
 import { NestedCalls } from "./nested-calls.ts";
@@ -10,6 +11,7 @@ export interface ThinkingCardOptions {
   fold: ThinkingFold;
   expanded: ReadonlySet<object>;
   toggle: (source: object) => void;
+  theme: () => Theme;
 }
 
 export type Pane = "activity" | "chat";
@@ -518,7 +520,7 @@ export class NativeContentIndex {
         const lines = wrapTextWithAnsi(text, width);
         const body = show === "preview" ? lines.slice(-options.fold.previewLines) : show === "full" ? lines : [];
         const hint = show === "full" || lines.length <= options.fold.previewLines ? "" : expanded ? " [collapse]" : " [expand]";
-        return [`Thinking… ${lines.length} lines${hint}`, ...body];
+        return [options.theme().fg("dim", `Thinking… ${lines.length} lines${hint}`), ...body.map(line => options.theme().fg("dim", line))];
       },
       invalidate() {},
     }, event => {
@@ -575,7 +577,7 @@ export class NativeContentIndex {
       const current = children[position];
       if (current === undefined) continue;
       const text = kids[i].text;
-      const folded = options !== undefined && !!text.trim() && text.split("\n").length > options.fold.foldThreshold;
+      const folded = options !== undefined && !!text.trim() && (streaming || text.split("\n").length > options.fold.foldThreshold);
       if (folded) {
         const card = this.cardFor(source, i, text, streaming, options);
         if (current !== card) children[position] = card;

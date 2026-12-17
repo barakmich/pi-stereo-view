@@ -420,11 +420,12 @@ test("combined mode folds long thinking into cards on the native log and restore
   const thinking = Array.from({ length: 20 }, (_, i) => "line " + i).join("\n");
   const fold = { foldThreshold: 15, previewLines: 5, streamingBehavior: "auto" as const, completedBehavior: "auto" as const };
   const expanded = new Set<object>();
+  const theme = () => ({ fg: (_color: string, text: string) => text }) as unknown as import("@earendil-works/pi-coding-agent").Theme;
   const assistant = new AssistantMessageComponent();
   assistant.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking }], stopReason: "stop" };
   let folding = true;
   const index = new NativeContentIndex(makeSource([assistant]), new NestedCalls(), () => true, () => false,
-    () => new Set<string>(), () => folding ? { fold, expanded, toggle: () => expanded.add(assistant) } : undefined);
+    () => new Set<string>(), () => folding ? { fold, expanded, toggle: () => expanded.add(assistant), theme } : undefined);
   index.entries("activity");
   const children = assistant.contentContainer.children;
   expect(children[3].render(80)).toHaveLength(1);
@@ -440,13 +441,19 @@ test("combined mode folds long thinking into cards on the native log and restore
   const streaming = new AssistantMessageComponent();
   streaming.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking }], stopReason: "pending" };
   const live = new NativeContentIndex(makeSource([streaming]), new NestedCalls(), () => true, () => false,
-    () => new Set<string>(), () => ({ fold, expanded, toggle: () => undefined }));
+    () => new Set<string>(), () => ({ fold, expanded, toggle: () => undefined, theme }));
   live.entries("activity");
   expect(streaming.contentContainer.children[3].render(80)).toHaveLength(6);
+  const streamingShort = new AssistantMessageComponent();
+  streamingShort.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking: "one\ntwo" }], stopReason: "pending" };
+  const liveShort = new NativeContentIndex(makeSource([streamingShort]), new NestedCalls(), () => true, () => false,
+    () => new Set<string>(), () => ({ fold, expanded, toggle: () => undefined, theme }));
+  liveShort.entries("activity");
+  expect(streamingShort.contentContainer.children[3].render(80)).toHaveLength(3);
   const short = new AssistantMessageComponent();
   short.lastMessage = { content: [{ type: "text", text: "DIALOGUE" }, { type: "thinking", thinking: "one\ntwo" }], stopReason: "stop" };
   const kept = new NativeContentIndex(makeSource([short]), new NestedCalls(), () => true, () => false,
-    () => new Set<string>(), () => ({ fold, expanded, toggle: () => undefined }));
+    () => new Set<string>(), () => ({ fold, expanded, toggle: () => undefined, theme }));
   kept.entries("activity");
   expect(visible(short.contentContainer.children[3] as Container)).toContain("REASONING");
 });
