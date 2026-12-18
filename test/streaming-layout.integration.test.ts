@@ -5,7 +5,8 @@ import { expect, test } from "vitest";
 import type { StreamingFrame } from "./fixtures/streaming-layout-probe.ts";
 
 const columns = 140;
-const chatWidth = 55;
+// The equal-split default: half the columns, never saved.
+const chatWidth = Math.floor((columns - 1) / 2);
 const headerRow = (lines: string[], pane: string): number => lines.findIndex(line =>
   line.includes(pane) && line.includes("[ ↗ ]"));
 const paneText = (lines: string[], layout: "columns" | "rows", pane: "Conversation" | "Activity"): string => {
@@ -25,7 +26,7 @@ for (const layout of ["columns", "rows"] as const) for (const thinking of [true,
     const cwd = await mkdtemp(path.resolve("tmp/streaming-layout-workspace-"));
     const agent = await mkdtemp(path.resolve("tmp/streaming-layout-agent-"));
     const name = `streaming-layout-${layout}-${thinking ? "thinking" : "text"}`;
-    const saved = { side: "right", chatWidth, layout, chatHeight: 12, showTimestamps: false, showCopyButtons: true };
+    const saved = { side: "right", layout, showTimestamps: false, showCopyButtons: true };
     try {
       await writeFile(path.join(agent, "settings.json"), JSON.stringify({
         packages: [path.resolve(".")], quietStartup: true, hideThinkingBlock: false, stereoView: saved,
@@ -73,8 +74,9 @@ for (const layout of ["columns", "rows"] as const) for (const thinking of [true,
           if (frame.phase !== "startup") {
             const chatHeader = headerRow(frame.lines, "Conversation");
             const dock = frame.lines.findIndex((line, row) => row > chatHeader + 1 && line.startsWith("──"));
-            // Exclude the blank history/dock gap; a filled Conversation keeps its saved maximum.
-            expect(dock - chatHeader - 1, label).toBe(saved.chatHeight);
+            // Exclude the blank history/dock gap; the long content fills the automatic
+            // half-history height (18 rows on a 44-row terminal) instead of a saved maximum.
+            expect(dock - chatHeader - 1, label).toBe(18);
           }
         }
         const chat = paneText(frame.lines, layout, "Conversation");

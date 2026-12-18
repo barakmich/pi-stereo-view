@@ -48,7 +48,7 @@ async function columnAgent(): Promise<string> {
   const agent = await mkdtemp(path.resolve("tmp/column-agent-"));
   directories.push(agent);
   await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
-    mode: "split", side: "right", chatWidth: 40, layout: "columns", chatHeight: 12, zoom: null,
+    mode: "split", side: "right", layout: "columns", zoom: null,
   } }));
   return agent;
 }
@@ -138,14 +138,17 @@ test("drags, swaps, restores native combined history, and remembers settings on 
   expect(clean(frames[6])).not.toContain("Conversation");
   expect(clean(frames[6])).toContain("ANSWER MARKER");
 
-  expect(await loadPreferences(path.join(agent, "settings.json"))).toMatchObject({ side: "left", chatWidth: 36, layout: "columns", chatHeight: 12, showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showTimestamps: true, showCopyButtons: true, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
-    turns: false, turnClock: false, turnStripe: "off", turnBackground: false, turnSeparator: false, turnClockMix: 10, turnStripeMix: 8, turnBackgroundMix: 5, turnHoverMix: 5, turnHoverColor: "turn", turnHover: false, goTo: "off", piWindows: "inline" });
+  // The drags are session-only: they move the divider but never reach the settings file.
+  expect(await readFile(path.join(agent, "settings.json"), "utf8")).not.toContain("chatWidth");
+  expect(await loadPreferences(path.join(agent, "settings.json"))).toMatchObject({ side: "left", layout: "columns", showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showTimestamps: true, showCopyButtons: true, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
+    turns: false, turnClock: false, turnStripe: "off", turnBackground: false, turnSeparator: true, turnClockMix: 10, turnStripeMix: 8, turnBackgroundMix: 5, turnHoverMix: 5, turnHoverColor: "turn", turnHover: false, goTo: "off", piWindows: "inline" });
   expect(frames.map(frame => clean(frame).includes("Conversation")))
     .toEqual([true, true, true, true, true, true, false, true, true, true, true]);
   await run("layout-restart", false);
   const restored: string[] = JSON.parse(await readFile(path.join(cwd, "native-snapshot.json"), "utf8"));
   expect(splitHeader(restored).indexOf("Conversation")).toBeLessThan(splitHeader(restored).indexOf("Activity"));
-  expect(splitHeader(restored).indexOf("║")).toBe(36);
+  // The dragged width is session-only; the restart returns to the equal-split default.
+  expect(splitHeader(restored).indexOf("║")).toBe(59);
   const dock = restored.slice(-5).map(line => clean([line]));
   expect(dock.filter(line => line.includes("║"))).toHaveLength(0);
   expect(dock.some(line => line.includes("─".repeat(120)))).toBe(true);
@@ -182,7 +185,8 @@ test("changes layout during streaming and restores the requested split after a l
     .toEqual([false, true, true, true]);
   const streamed = clean(observed.streamingFrames[3].lines);
   expect(streamed.indexOf("Conversation")).toBeLessThan(streamed.indexOf("Activity"));
-  expect(splitHeader(observed.streamingFrames[3].lines).indexOf("║")).toBe(44);
+  // The widen key adds four to the session width (the 59-column equal-split default), kept across the live resize.
+  expect(splitHeader(observed.streamingFrames[3].lines).indexOf("║")).toBe(63);
   const [wide, narrow, restored] = observed.widthFrames.map(clean);
   expect(wide).toContain("Conversation");
   expect(narrow).not.toContain("Conversation");
@@ -190,7 +194,7 @@ test("changes layout during streaming and restores the requested split after a l
   expect(narrow).toContain("STREAM MARKER completed.");
   expect(restored).toContain("Conversation");
   expect(restored.match(/STREAM MARKER completed\./g)).toHaveLength(1);
-  expect(splitHeader(observed.widthFrames[2]).indexOf("║")).toBe(44);
+  expect(splitHeader(observed.widthFrames[2]).indexOf("║")).toBe(63);
   expect(splitHeader(observed.widthFrames[2]).indexOf("Conversation"))
     .toBeLessThan(splitHeader(observed.widthFrames[2]).indexOf("Activity"));
   expect(observed.modeFrames.map(frame => frame.mode)).toEqual(["regular", "fullscreen"]);
@@ -198,7 +202,7 @@ test("changes layout during streaming and restores the requested split after a l
   const remounted = clean(observed.modeFrames[1].lines);
   expect(remounted.match(/Conversation/g)).toHaveLength(1);
   expect(remounted.match(/STREAM MARKER completed\./g)).toHaveLength(1);
-  expect(splitHeader(observed.modeFrames[1].lines).indexOf("║")).toBe(44);
+  expect(splitHeader(observed.modeFrames[1].lines).indexOf("║")).toBe(63);
 });
 
 test("does not pull a reader back to the bottom when more text streams", async () => {
@@ -286,7 +290,7 @@ test.each(["columns", "rows"])("keeps selection, copy, and independent scrolling
   const agent = await mkdtemp(path.resolve("tmp/selection-agent-"));
   directories.push(cwd, agent);
   await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
-    mode: "split", side: "right", chatWidth: 40, layout, chatHeight: 12, zoom: null,
+    mode: "split", side: "right", layout, zoom: null,
   } }));
   await new PiIntegrationTest({
     testName: "selection-and-scrolling-" + layout,
@@ -319,7 +323,7 @@ test.each(["columns", "rows"])("keeps selection, copy, and independent scrolling
   const content = (text: string): string => text.replace(/ ↓ Jump to latest message.*$/gm, "").replace(/ *[│┃]? *$/gm, "");
   const pane = (frame: string[], column: number): string => {
     if (layout === "columns") return content(frame.slice(4, -6)
-      .map(line => stripTerminalSequences(sliceByColumn(line, column === 0 ? 0 : 80, column === 0 ? 78 : 39)))
+      .map(line => stripTerminalSequences(sliceByColumn(line, column === 0 ? 0 : 61, column === 0 ? 60 : 59)))
       .join("\n"));
     const chatHeader = frame.findIndex(line => stripTerminalSequences(line).includes("Conversation"));
     expect(chatHeader).toBeGreaterThan(1);
@@ -330,7 +334,9 @@ test.each(["columns", "rows"])("keeps selection, copy, and independent scrolling
   expect(clean(observation.chatWheel)).toContain("● Conversation");
   expect(pane(observation.activityWheel, 0)).not.toBe(pane(observation.beforeWheel, 0));
   expect(pane(observation.activityWheel, 1)).toBe(pane(observation.beforeWheel, 1));
-  expect(pane(observation.chatWheel, 0)).toBe(pane(observation.activityWheel, 0));
+  // The narrower equal-split pane lets the jump indicator overwrite Activity's last row;
+  // compare the rows above it.
+  expect(pane(observation.chatWheel, 0).split("\n").slice(0, -1)).toEqual(pane(observation.activityWheel, 0).split("\n").slice(0, -1));
   expect(pane(observation.chatWheel, 1)).not.toBe(pane(observation.activityWheel, 1));
   // Wheel over the Conversation header moves Conversation, never Activity.
   expect(pane(observation.headerWheel, 0)).toBe(pane(observation.chatWheel, 0));

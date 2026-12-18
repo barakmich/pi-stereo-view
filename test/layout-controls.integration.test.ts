@@ -14,7 +14,7 @@ afterEach(async () => {
   await Promise.all(directories.splice(0).map(directory => rm(directory, { recursive: true, force: true })));
 });
 
-test("starts new settings side by side at 20/80 and retains that ratio on resize", async () => {
+test("starts new settings side by side at half width and keeps a manual drag across resizes", async () => {
   const cwd = await mkdtemp(path.resolve("tmp/default-columns-"));
   const agent = await mkdtemp(path.resolve("tmp/default-agent-"));
   directories.push(cwd, agent);
@@ -32,26 +32,28 @@ test("starts new settings side by side at 20/80 and retains that ratio on resize
   for (const [name, width] of [["columns", 200], ["wider", 400]] as const) {
     const header = stripTerminalSequences(frames[name][headerRow(frames[name], "Conversation")]);
     expect(header.indexOf("Conversation")).toBeLessThan(header.indexOf("Activity"));
-    expect(header.indexOf("║")).toBe(Math.floor((width - 1) * 0.2));
+    expect(header.indexOf("║"), name).toBe(Math.floor((width - 1) / 2));
     expect(clean(frames[name])).toContain("ANSWER MARKER");
   }
   expect(headerRow(frames.rows, "Conversation")).toBe(2);
   expect(headerRow(frames.rows, "Activity")).toBeGreaterThan(2);
   expect(clean(frames.rows)).toContain("═".repeat(400));
+  // The drag at 400 columns moved the divider from 199 to 203; the manual size is session-only
+  // and survives the resize to 500 columns, but never reaches the settings file.
   for (const name of ["manual", "resized"]) {
     const header = stripTerminalSequences(frames[name][headerRow(frames[name], "Conversation")]);
-    expect(header.indexOf("║"), name).toBe(83);
+    expect(header.indexOf("║"), name).toBe(203);
   }
-  expect(JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8"))).toMatchObject({
-    chatWidth: 83, layout: "columns", chatHeight: null,
-  });
+  const savedText = await readFile(path.join(agent, "settings.json"), "utf8");
+  expect(savedText).not.toContain("chatWidth");
+  expect(savedText).not.toContain("chatHeight");
 });
 
 test.each(["chat", "activity"])("uses mouse buttons and both dividers without restoring %s zoom on restart", async zoom => {
   const cwd = await mkdtemp(path.resolve("tmp/buttons-"));
   const agent = await mkdtemp(path.resolve("tmp/button-agent-"));
   directories.push(cwd, agent);
-  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { mode: "split", side: "left", chatWidth: 36 } }));
+  await writeFile(path.join(agent, "settings.json"), JSON.stringify({ ...{ quietStartup: true }, stereoView: { mode: "split", side: "left" } }));
   const run = (name: string, controls: boolean) => new PiIntegrationTest({
     testName: name,
     artifactsDir: path.resolve("tmp/test-runs"),
@@ -80,7 +82,7 @@ test.each(["chat", "activity"])("uses mouse buttons and both dividers without re
   expect(first).toContain("[ ↗ ]");
   expect(stripTerminalSequences(frames.rows[0])).toContain("[ ↕ ]");
   expect(first.indexOf("Conversation")).toBeLessThan(first.indexOf("Activity"));
-  expect(first.indexOf("║")).toBe(36);
+  expect(first.indexOf("║")).toBe(59);
   expect(headerRow(frames.canceledClick, "Conversation")).toBe(2);
   expect(headerRow(frames.canceledClick, "Activity")).toBe(2);
   expect(headerRow(frames.rows, "Conversation")).toBe(2);
@@ -88,7 +90,7 @@ test.each(["chat", "activity"])("uses mouse buttons and both dividers without re
   expect(headerRow(frames.rows, "Activity")).toBe(12);
   expect(headerRow(frames.rowDrag, "Activity")).toBe(6);
   expect(headerRow(frames.rowSwap, "Activity")).toBeLessThan(headerRow(frames.rowSwap, "Conversation"));
-  expect(stripTerminalSequences(frames.columnDrag[1]).indexOf("║")).toBe(75);
+  expect(stripTerminalSequences(frames.columnDrag[1]).indexOf("║")).toBe(52);
   expect(headerRow(frames.activity, "Activity")).toBe(2);
   expect(headerRow(frames.activity, "Conversation")).toBe(-1);
   expect(clean(frames.activity)).toContain("NATIVE RESULT MARKER");
@@ -103,7 +105,7 @@ test.each(["chat", "activity"])("uses mouse buttons and both dividers without re
   expect(clean(frames.combined)).toContain("NATIVE RESULT MARKER");
   expect(clean(frames.combined)).toContain("ANSWER MARKER");
   for (const key of ["activityRestored", "chatRestored", "splitRestored"]) {
-    expect(stripTerminalSequences(frames[key][1]).indexOf("║")).toBe(75);
+    expect(stripTerminalSequences(frames[key][1]).indexOf("║")).toBe(52);
   }
   expect(headerRow(frames.shortRows, "Activity")).toBe(-1);
   expect(clean(frames.shortRows)).toContain("[ ◫ ]");
@@ -126,7 +128,7 @@ test.each(["chat", "activity"])("uses mouse buttons and both dividers without re
     expect(lines.slice(dockBorders[0]).some(line => line.includes("║"))).toBe(false);
   }
   expect(JSON.parse(await readFile(path.join(agent, "settings.json"), "utf8"))).toEqual({
-    side: "right", chatWidth: 44, layout: "rows", chatHeight: 4, showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showTimestamps: true, showCopyButtons: true, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
+    side: "right", layout: "rows", showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32, showTimestamps: true, showCopyButtons: true, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, nestedTree: true, streamTools: false, streamDelay: 5, buttonStyle: "icons",
     turns: false, turnClock: false, turnStripe: "off", turnBackground: false, turnSeparator: false, turnClockMix: 10, turnStripeMix: 8, turnBackgroundMix: 5, turnHoverMix: 5, turnHoverColor: "turn", turnHover: false, goTo: "off", piWindows: "inline",
   });
   await run("expanded-panel-restart-" + zoom, false);
@@ -142,7 +144,7 @@ test("starts both panels in the saved arrangement after disabling split in anoth
   const agent = await mkdtemp(path.resolve("tmp/combined-agent-"));
   directories.push(cwd, agent);
   await writeFile(path.join(agent, "settings.json"), JSON.stringify({ quietStartup: true }));
-  const saved = { side: "left", chatWidth: 36, layout: "rows", chatHeight: 9, showTimestamps: true, showCopyButtons: true };
+  const saved = { side: "left", layout: "rows", showTimestamps: true, showCopyButtons: true };
   await writeFile(path.join(agent, "settings.json"), JSON.stringify(saved));
   const run = (name: string) => new PiIntegrationTest({
     testName: name, artifactsDir: path.resolve("tmp/test-runs"), cwd,
@@ -161,9 +163,10 @@ test("starts both panels in the saved arrangement after disabling split in anoth
   const frames: { before: string[]; after: string[] } = JSON.parse(await readFile(path.join(cwd, "button-toggle.json"), "utf8"));
   expect(clean(frames.before)).toContain("[ ▣ ]");
   expect(headerRow(frames.before, "Conversation")).toBe(2);
-  expect(headerRow(frames.before, "Activity")).toBe(saved.chatHeight + 2);
   expect(clean(frames.before)).toContain("USER MARKER");
   expect(clean(frames.before)).toContain("ANSWER MARKER");
+  // The height is automatic: Conversation sits above Activity without a saved size.
+  expect(headerRow(frames.before, "Activity")).toBeGreaterThan(2);
   expect(headerRow(frames.after, "Conversation")).toBe(-1);
   expect(headerRow(frames.after, "Activity")).toBe(-1);
   expect(clean(frames.after)).toContain("[ ◫ ]");
@@ -178,7 +181,7 @@ test("keeps mouse controls active while text and a real tool call stream", async
   const agent = await mkdtemp(path.resolve("tmp/stream-agent-"));
   directories.push(cwd, agent);
   await writeFile(path.join(agent, "settings.json"), JSON.stringify({ stereoView: {
-    mode: "split", side: "right", chatWidth: 40, layout: "columns", chatHeight: 12, zoom: null,
+    mode: "split", side: "right", layout: "columns", zoom: null,
   } }));
   const result = await new PiIntegrationTest({
     testName: "buttons-during-streaming",

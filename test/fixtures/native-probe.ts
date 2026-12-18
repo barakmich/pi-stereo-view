@@ -170,7 +170,7 @@ export default function nativeProbe(pi: ExtensionAPI): void {
       const frames: string[][] = [initial];
       const keys = [
         "\x1b[115;7u", // swap: ctrl+alt+s
-        "\x1b[<0;41;2M", "\x1b[<32;33;2M", "\x1b[<0;33;2m", // drag to 32 columns
+        "\x1b[<0;60;2M", "\x1b[<32;33;2M", "\x1b[<0;33;2m", // press the equal-split divider at column 59, drag to 32 columns
         "\x1b[1;7C", // widen by four
         "\x1b[116;7u", "\x1b[116;7u", // combined, then split
         "\x0f", "\x14", "\x14", // native expansion and thinking

@@ -9,8 +9,8 @@ test("compacts tools by default for new installations and files without the sett
   const file = path.join(directory, "settings.json");
   try {
     expect(await loadPreferences(file)).toMatchObject({ compactTools: true });
-    await writeFile(file, JSON.stringify({ stereoView: { side: "right", chatWidth: 73, showTimestamps: false } }));
-    expect(await loadPreferences(file)).toMatchObject({ compactTools: true, side: "right", chatWidth: 73, showTimestamps: false });
+    await writeFile(file, JSON.stringify({ stereoView: { side: "right", showTimestamps: false } }));
+    expect(await loadPreferences(file)).toMatchObject({ compactTools: true, side: "right", showTimestamps: false });
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
@@ -37,7 +37,7 @@ test("streams latest tools after five seconds by default", async () => {
   const file = path.join(directory, "settings.json");
   try {
     expect(await loadPreferences(file)).toMatchObject({ streamTools: true, streamDelay: 5 });
-    await writeFile(file, JSON.stringify({ stereoView: { side: "right", chatWidth: 73, compactTools: true } }));
+    await writeFile(file, JSON.stringify({ stereoView: { side: "right", compactTools: true } }));
     expect(await loadPreferences(file)).toMatchObject({ streamTools: true, streamDelay: 5 });
     await savePreferences(file, { ...defaults, streamTools: false, streamDelay: 10 });
     expect(await loadPreferences(file)).toEqual({ ...defaults, streamTools: false, streamDelay: 10 });
@@ -58,7 +58,7 @@ test.each([true, false])("sections without a grouping choice get the default gro
   const directory = await mkdtemp(path.join(tmpdir(), "compact-tools-preferences-"));
   const file = path.join(directory, "settings.json");
   try {
-    await writeFile(file, JSON.stringify({ stereoView: { side: "left", chatWidth: null, compactTools } }));
+    await writeFile(file, JSON.stringify({ stereoView: { side: "left", compactTools } }));
     expect(await loadPreferences(file)).toMatchObject({ compactTools, groupTools: true, nestedTree: true });
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
@@ -83,7 +83,7 @@ test.each([["groupTools", "on"], ["groupTools", null], ["nestedTree", 1], ["nest
 
 test("ships the compact side-by-side defaults", () => {
   expect(defaults).toMatchObject({
-    layout: "columns", side: "left", chatWidth: null, chatHeight: null, showTimestamps: true, showCopyButtons: true,
+    layout: "columns", side: "left", showTimestamps: true, showCopyButtons: true,
     buttonStyle: "text", compactTools: true, groupTools: true, nestedTree: true, streamTools: true, streamDelay: 5,
   });
 });

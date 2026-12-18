@@ -20,11 +20,7 @@ export interface Preferences {
   mode: "split" | "combined";
   /** Left means first: left in columns, top in rows. */
   side: "left" | "right";
-  /** Null reserves 20% of the column layout; a number is a manual width. */
-  chatWidth: number | null;
   layout: "columns" | "rows";
-  /** Null grows to half the history area; a number is a manual maximum. */
-  chatHeight: number | null;
   zoom: "activity" | "chat" | null;
   showTimestamps: boolean;
   showCopyButtons: boolean;
@@ -96,7 +92,7 @@ export type PiWindows = "combined" | "maximize" | "inline";
 export const PI_WINDOWS: readonly PiWindows[] = ["combined", "maximize", "inline"];
 
 export const defaults: Preferences = {
-  mode: "split", side: "left", chatWidth: null, layout: "columns", chatHeight: null, zoom: null,
+  mode: "split", side: "left", layout: "columns", zoom: null,
   showTimestamps: true, showCopyButtons: true, showToolDurations: false, showModelUsage: false,
   showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32,
   compactTools: true, groupTools: true, nestedTree: true, streamTools: true, streamDelay: 5, buttonStyle: "text",
@@ -136,10 +132,8 @@ export async function loadPreferences(file: string): Promise<Preferences> {
   const record = (section ?? {}) as Record<string, unknown>;
   // A sparse section omits every key at its default, so each missing key reads back as the default.
   const side = record.side === undefined ? defaults.side : record.side;
-  const chatWidth = record.chatWidth === undefined ? defaults.chatWidth : record.chatWidth;
   // The first version only had columns; keep that saved arrangement.
   const layout = record.layout === undefined ? "columns" : record.layout;
-  const chatHeight = record.chatHeight === undefined ? defaults.chatHeight : record.chatHeight;
   const showTimestamps = record.showTimestamps === undefined ? defaults.showTimestamps : record.showTimestamps;
   const showCopyButtons = record.showCopyButtons === undefined ? defaults.showCopyButtons : record.showCopyButtons;
   const showToolbar = record.showToolbar === undefined ? defaults.showToolbar : record.showToolbar;
@@ -174,10 +168,7 @@ export async function loadPreferences(file: string): Promise<Preferences> {
     completedBehavior: foldRecord.completedBehavior === undefined ? defaults.thinkingFold.completedBehavior : foldRecord.completedBehavior as ThinkingBehavior,
   };
   if ((side !== "left" && side !== "right") ||
-      (chatWidth !== null && (typeof chatWidth !== "number" || !Number.isInteger(chatWidth) ||
-        chatWidth < 24 || chatWidth > 240)) ||
       (layout !== "columns" && layout !== "rows") ||
-      (chatHeight !== null && (typeof chatHeight !== "number" || !Number.isInteger(chatHeight) || chatHeight < 1 || chatHeight > 240)) ||
       typeof showTimestamps !== "boolean" || typeof showCopyButtons !== "boolean" || typeof compactTools !== "boolean" ||
       typeof showToolDurations !== "boolean" || typeof showModelUsage !== "boolean" ||
       typeof showToolbar !== "boolean" || (typeof showPaneHeaders !== "boolean" && showPaneHeaders !== "auto") ||
@@ -193,7 +184,7 @@ export async function loadPreferences(file: string): Promise<Preferences> {
     throw new Error("Invalid pi-stereo-view preferences");
   }
   // A section may contain mode/zoom. Every session starts with both panels visible.
-  return { mode: "split", side, chatWidth, layout, chatHeight, zoom: null, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
+  return { mode: "split", side, layout, zoom: null, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
     turns, turnClock, turnStripe: turnStripe as TurnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix,
     turnHoverColor: turnHoverColor.toLowerCase(), turnHover, goTo: goTo as GoTo, piWindows: piWindows as PiWindows, conversationTools: conversationTools as string[],
     thinkingFold };
@@ -202,9 +193,9 @@ export async function loadPreferences(file: string): Promise<Preferences> {
 /** Save the non-default display settings under the file's stereoView key, atomically keeping every other key of a shared settings file. */
 export async function savePreferences(file: string, preferences: Preferences): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
-  const { side, chatWidth, layout, chatHeight, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
+  const { side, layout, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
     turns, turnClock, turnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix, turnHoverColor, turnHover, goTo, piWindows, conversationTools, thinkingFold } = preferences;
-  const full = { side, chatWidth, layout, chatHeight, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
+  const full = { side, layout, showTimestamps, showCopyButtons, showToolDurations, showModelUsage, showToolbar, showPaneHeaders, autoPaneHeaderRows, compactTools, groupTools, nestedTree, streamTools, streamDelay, buttonStyle,
     turns, turnClock, turnStripe, turnBackground, turnSeparator, turnClockMix, turnStripeMix, turnBackgroundMix, turnHoverMix, turnHoverColor, turnHover, goTo, piWindows, conversationTools, thinkingFold };
   // A missing key reads back as its default, so only the keys that differ are stored.
   const saved = Object.fromEntries(Object.entries(full)

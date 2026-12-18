@@ -139,7 +139,7 @@ export default async function transcript(pi: ExtensionAPI): Promise<void> {
         }, {
           id: "height", label: "Conversation height in rows",
           description: "In the Rows layout, Conversation grows with its messages up to half the history, or keeps the height you dragged.",
-          currentValue: preferences.chatHeight === null ? "auto" : "manual", values: ["auto", "manual"],
+          currentValue: (layout?.chatHeight ?? null) === null ? "auto" : "manual", values: ["auto", "manual"],
         }, {
           id: "showToolbar", label: "Show toolbar",
           description: "Show the controls above history. You can always reopen settings with /stereo-view settings.",

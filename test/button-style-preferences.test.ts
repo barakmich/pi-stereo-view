@@ -9,7 +9,7 @@ test("uses text buttons by default and persists the icon style", async () => {
   const file = path.join(directory, "settings.json");
   try {
     expect((await loadPreferences(file)).buttonStyle).toBe("text");
-    await writeFile(file, JSON.stringify({ stereoView: { side: "left", chatWidth: null } }));
+    await writeFile(file, JSON.stringify({ stereoView: { side: "left" } }));
     expect((await loadPreferences(file)).buttonStyle).toBe("text");
     await savePreferences(file, { ...defaults, buttonStyle: "icons" });
     expect((await loadPreferences(file)).buttonStyle).toBe("icons");

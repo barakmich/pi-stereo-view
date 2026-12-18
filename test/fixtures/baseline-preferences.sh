@@ -9,7 +9,7 @@ if [ -n "${PI_CODING_AGENT_DIR:-}" ] && [ -z "${PI_TRANSCRIPT_TEST_DEFAULTS:-}" 
     let settings = {};
     try { settings = JSON.parse(fs.readFileSync(file, "utf8")); } catch (error) { if (error.code !== "ENOENT") process.exit(0); }
     const saved = settings.stereoView && typeof settings.stereoView === "object" ? settings.stereoView : {};
-    const baseline = { side: "left", chatWidth: null, layout: "columns", chatHeight: null, showToolbar: true, showPaneHeaders: true, showTimestamps: true, showCopyButtons: true, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, streamTools: false, streamDelay: 5, buttonStyle: "icons", turns: false, turnClock: false, turnStripe: "off", turnBackground: false, turnSeparator: true, turnClockMix: 10, turnStripeMix: 8, turnBackgroundMix: 5, turnHoverMix: 5, turnHoverColor: "turn", turnHover: false, goTo: "off", piWindows: "inline" };
+    const baseline = { side: "left", layout: "columns", showToolbar: true, showPaneHeaders: true, showTimestamps: true, showCopyButtons: true, showToolDurations: false, showModelUsage: false, compactTools: false, groupTools: false, streamTools: false, streamDelay: 5, buttonStyle: "icons", turns: false, turnClock: false, turnStripe: "off", turnBackground: false, turnSeparator: true, turnClockMix: 10, turnStripeMix: 8, turnBackgroundMix: 5, turnHoverMix: 5, turnHoverColor: "turn", turnHover: false, goTo: "off", piWindows: "inline" };
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify({ ...settings, stereoView: { ...baseline, ...saved } }));
   '

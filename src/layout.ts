@@ -222,6 +222,9 @@ class TranscriptPane extends VStack {
 /** Project native fullscreen history and transient surfaces without taking ownership of their lifecycle. */
 export class TranscriptLayout {
   private host?: NativeTui;
+  /** Session-only pane sizes; never saved, so every start sizes them from the viewport. */
+  chatWidth: number | null = null;
+  chatHeight: number | null = null;
   private original?: Container;
   private mounted?: Component;
   private activity?: ScrollView;
@@ -472,7 +475,7 @@ export class TranscriptLayout {
         if (this.search === search) search.bar.reposition();
       });
       const chatWidth = this.zoom || this.preferences.layout === "rows" ? width : Math.min(width - MIN_ACTIVITY - 1,
-        Math.max(MIN_CHAT, this.preferences.chatWidth ?? this.defaultWidth(width)));
+        Math.max(MIN_CHAT, this.chatWidth ?? this.defaultWidth(width)));
       const activityWidth = this.zoom || this.preferences.layout === "rows" ? width : width - chatWidth - 1;
       const chatSearch = this.search?.pane === "chat" ? PANEL_SEARCH_ROWS : 0;
       const activitySearch = this.search?.pane === "activity" ? PANEL_SEARCH_ROWS : 0;
@@ -513,7 +516,7 @@ export class TranscriptLayout {
         activityDocument.check();
         if (projectSurface && surfaceTree && surfacePresent()) {
           const widgetWidth = activityWidth;
-          const chatLimit = Math.max(chatMin, Math.min((this.preferences.chatHeight ?? this.automaticHeight) + chatSearch,
+          const chatLimit = Math.max(chatMin, Math.min((this.chatHeight ?? this.automaticHeight) + chatSearch,
             historyHeight - activityMin - 1));
           const activityHeight = this.zoom || this.preferences.layout === "columns" ? historyHeight :
             historyHeight - 1 - Math.min(chatLimit, Math.max(chatMin, chatPane.render(width).length));
@@ -528,10 +531,10 @@ export class TranscriptLayout {
         }
         this.activity?.setScrollbar(scroll.scrollbar);
         this.chat?.setScrollbar(scroll.scrollbar);
-        columns.sizeConversation(chatPane, this.preferences.chatWidth ?? this.defaultWidth(width));
+        columns.sizeConversation(chatPane, this.chatWidth ?? this.defaultWidth(width));
         // Keep short Conversation intact; shrink Activity first when history fills up.
         rows.limitConversation(chatPane, Math.max(chatMin,
-          Math.min((this.preferences.chatHeight ?? this.automaticHeight) + chatSearch,
+          Math.min((this.chatHeight ?? this.automaticHeight) + chatSearch,
             historyHeight - activityMin - 1)), chatMin, activityMin);
         return true;
       } catch (error) {
@@ -646,13 +649,12 @@ export class TranscriptLayout {
       if (event.type === "drag" && this.drag) {
         const delta = position - this.drag.position;
         const size = this.drag.size + (this.preferences.side === "left" ? delta : -delta);
-        if (axis === "columns") this.setWidth(size, false);
-        else this.setHeight(size, false);
+        if (axis === "columns") this.setWidth(size);
+        else this.setHeight(size);
         return { handled: true };
       }
       if (event.type === "release" && this.drag) {
         this.drag = undefined;
-        this.save();
         return { handled: true };
       }
       return undefined;
@@ -668,8 +670,8 @@ export class TranscriptLayout {
         stack.clear();
         const minimum = axis === "columns" ? MIN_CHAT : this.minimumPaneHeight();
         const chatEntry = {
-          component: chatPane, basis: axis === "columns" ? this.preferences.chatWidth ?? MIN_CHAT : "auto" as const,
-          maxSize: axis === "rows" ? this.preferences.chatHeight ?? undefined : undefined,
+          component: chatPane, basis: axis === "columns" ? this.chatWidth ?? MIN_CHAT : "auto" as const,
+          maxSize: axis === "rows" ? this.chatHeight ?? undefined : undefined,
           minSize: minimum, shrink: axis === "columns" ? 1 : 0,
         };
         const activityEntry = {
@@ -1038,13 +1040,13 @@ export class TranscriptLayout {
     this.changed();
   }
   private defaultWidth(width: number): number {
-    return Math.max(MIN_CHAT, Math.floor((width - 1) * 0.2));
+    return Math.max(MIN_CHAT, Math.floor((width - 1) / 2));
   }
 
-  /** Set the requested conversation width without discarding the stacked height. */
-  setWidth(width: number, persist = true): void {
-    this.preferences.chatWidth = Math.max(MIN_CHAT, Math.min(240, Math.trunc(width)));
-    this.changed(persist);
+  /** Set this session's conversation width; the size is never saved. */
+  setWidth(width: number): void {
+    this.chatWidth = Math.max(MIN_CHAT, Math.min(240, Math.trunc(width)));
+    this.changed(false);
   }
 
   /** Give the two side-by-side panes the same width, restoring a zoomed panel first. Rows already spans both panes over the full width, and combined history shows no split. */
@@ -1092,17 +1094,17 @@ export class TranscriptLayout {
     return this.paneHeadersVisible ? MIN_ROWS : 1;
   }
 
-  /** Set a manual maximum including any visible header, or null for automatic half-height. */
-  setHeight(height: number | null, persist = true): void {
-    this.preferences.chatHeight = height === null ? null : Math.max(this.minimumPaneHeight(), Math.min(240, Math.trunc(height)));
-    this.changed(persist);
+  /** Set a manual maximum including any visible header, or null for automatic half-height; the size is never saved. */
+  setHeight(height: number | null): void {
+    this.chatHeight = height === null ? null : Math.max(this.minimumPaneHeight(), Math.min(240, Math.trunc(height)));
+    this.changed(false);
   }
 
   private currentHeight(): number {
     if (this.preferences.layout === "rows" && !this.zoom && this.chat?.viewportHeight) {
       return this.chat.viewportHeight + this.chatHeaderHeight;
     }
-    return this.preferences.chatHeight ?? this.automaticHeight;
+    return this.chatHeight ?? this.automaticHeight;
   }
 
   /** Enable automatic height, or freeze the current rendered height as a manual limit. */
@@ -1113,8 +1115,8 @@ export class TranscriptLayout {
   /** Resize the conversation along the selected split axis. */
   resize(direction: number): void {
     if (this.preferences.layout === "columns") {
-      this.setWidth((this.preferences.chatWidth ?? this.defaultWidth(this.host?.terminal.columns ?? 0)) + direction * 4);
-    } else this.setHeight((this.preferences.chatHeight ?? this.currentHeight()) + direction);
+      this.setWidth((this.chatWidth ?? this.defaultWidth(this.host?.terminal.columns ?? 0)) + direction * 4);
+    } else this.setHeight((this.chatHeight ?? this.currentHeight()) + direction);
   }
 
   /** Choose a split layout and return from combined or expanded history. */

@@ -11,14 +11,13 @@ afterEach(async () => {
   await Promise.all(directories.splice(0).map(directory => rm(directory, { recursive: true, force: true })));
 });
 
-test.each(["left", "right"])("grows to half the history, then scrolls, and keeps a manual drag on restart with chat %s", async side => {
+test.each(["left", "right"])("grows to half the history, then scrolls, and returns to automatic height on restart with chat %s", async side => {
   const cwd = await mkdtemp(path.resolve("tmp/automatic-height-"));
   const agent = await mkdtemp(path.resolve("tmp/automatic-height-agent-"));
   directories.push(cwd, agent);
   const file = path.join(agent, "settings.json");
   await writeFile(file, JSON.stringify({ quietStartup: true, stereoView: {
-    mode: "split", layout: "rows", side, chatWidth: 40,
-    chatHeight: side === "right" ? null : undefined, zoom: null, showTimestamps: true,
+    mode: "split", layout: "rows", side, zoom: null, showTimestamps: true,
   } }));
   const answer = Array.from({ length: 60 }, (_, index) => "Height line " + index).join("\n");
   const run = (phase: string, rows: number) => new PiIntegrationTest({
@@ -51,14 +50,15 @@ test.each(["left", "right"])("grows to half the history, then scrolls, and keeps
   expect(samples.final.lines.map(stripTerminalSequences).join("\n")).toContain("Height line 59");
   const manual = samples.final.height + 4;
   expect(samples.manual.height).toBe(manual);
-  expect(JSON.parse(await readFile(file, "utf8")).chatHeight).toBe(manual);
+  // The manual size is session-only: it never reaches the settings file.
+  expect(await readFile(file, "utf8")).not.toContain("chatHeight");
   const second = await run("reset", 45);
   expect(second.providerRequests).toHaveLength(1);
   const reset: Record<string, Sample> = JSON.parse(await readFile(path.join(cwd, "automatic-height-reset.json"), "utf8"));
-  expect(reset.final.height).toBe(manual);
+  expect(reset.final.height).toBe(Math.floor(reset.final.available / 2));
   expect(reset.autoCommand.height).toBe(Math.floor(reset.autoCommand.available / 2));
   expect(reset.settings.lines.map(stripTerminalSequences).join("\n")).toMatch(/Conversation height in rows\s+grow with messages/);
   expect(reset.manualSetting.lines.map(stripTerminalSequences).join("\n")).toMatch(/Conversation height in rows\s+fixed by drag/);
   expect(reset.autoSetting.lines.map(stripTerminalSequences).join("\n")).toMatch(/Conversation height in rows\s+grow with messages/);
-  expect(JSON.parse(await readFile(file, "utf8")).chatHeight).toBeNull();
+  expect(await readFile(file, "utf8")).not.toContain("chatHeight");
 }, 150_000);

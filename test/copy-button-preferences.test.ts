@@ -9,7 +9,7 @@ test("keeps copy icons on for old settings and persists the off choice", async (
   const file = path.join(directory, "settings.json");
   try {
     expect(await loadPreferences(file)).toMatchObject({ showCopyButtons: true });
-    await writeFile(file, JSON.stringify({ stereoView: { mode: "split", side: "left", chatWidth: null, showTimestamps: false } }));
+    await writeFile(file, JSON.stringify({ stereoView: { mode: "split", side: "left", showTimestamps: false } }));
     expect(await loadPreferences(file)).toMatchObject({ showCopyButtons: true, showTimestamps: false });
     await savePreferences(file, { ...defaults, showCopyButtons: false });
     expect(await loadPreferences(file)).toEqual({ ...defaults, showCopyButtons: false });

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { defaults, loadPreferences, savePreferences, type Preferences } from "../src/preferences.ts";
 
 const arrangement = {
-  side: "right", chatWidth: 73, layout: "rows", chatHeight: 17,
+  side: "right", layout: "rows",
   showToolbar: true, showPaneHeaders: true, autoPaneHeaderRows: 32,
   showTimestamps: false, showCopyButtons: false, showToolDurations: true, showModelUsage: false, compactTools: true, groupTools: false, nestedTree: false, streamTools: true, streamDelay: 8, buttonStyle: "icons",
   turns: true, turnClock: false, turnStripe: "line", turnBackground: true, turnSeparator: true, turnClockMix: 20, turnStripeMix: 50,
@@ -124,13 +124,15 @@ test("preserves Auto pane headers when preferences are reopened", async () => {
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
-test("restores a one-row Conversation height with pane headers hidden", async () => {
+test("ignores legacy pane size keys and never saves them back", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "stereo-preferences-"));
   const file = settingsFile(directory);
   try {
-    const compact = { layout: "rows", chatHeight: 1, showPaneHeaders: false } as const;
-    await savePreferences(file, { ...defaults, ...compact });
-    expect(await loadPreferences(file)).toMatchObject(compact);
+    await writeSection(file, { side: "right", chatWidth: 73, chatHeight: 17 });
+    const loaded = await loadPreferences(file);
+    expect(loaded).toEqual({ ...defaults, side: "right" });
+    await savePreferences(file, loaded);
+    expect(await readSection(file)).toEqual({ side: "right" });
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
@@ -151,8 +153,8 @@ test("leaves tool durations and model usage off unless chosen", async () => {
   const file = settingsFile(directory);
   try {
     expect(await loadPreferences(file)).toMatchObject({ showToolDurations: false, showModelUsage: false });
-    await writeSection(file, { side: "right", chatWidth: 73 });
-    expect(await loadPreferences(file)).toMatchObject({ side: "right", chatWidth: 73, showToolDurations: false, showModelUsage: false });
+    await writeSection(file, { side: "right" });
+    expect(await loadPreferences(file)).toMatchObject({ side: "right", showToolDurations: false, showModelUsage: false });
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
