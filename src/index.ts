@@ -1,5 +1,5 @@
 import path from "node:path";
-import { copyToClipboard, getAgentDir, getSettingsListTheme, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { copyToClipboard, getAgentDir, getSettingsListTheme, type ExtensionAPI, type ExtensionContext, type KeybindingsManager } from "@earendil-works/pi-coding-agent";
 import { backgroundAnsi, Box, Container, isKeyRelease, matchesKey, rgbColor, SettingsList, Text, type OverlayHandle, type SettingItem, type TUI, type TuiMouseEvent } from "@earendil-works/pi-tui";
 import { SteadySettings } from "./steady-settings.ts";
 import { HexInput } from "./hex-input.ts";
@@ -339,6 +339,8 @@ export default async function transcript(pi: ExtensionAPI): Promise<void> {
     }
   };
   let earlySession: string | undefined;
+  /** Pi's keybindings, so the folded-thinking toggle can follow whichever key `app.thinking.toggle` uses. */
+  let thinkingToggle: KeybindingsManager | undefined;
   const releaseStartup = beforeFirstFrame((tui, ui, session) => {
     earlySession = session.getSessionId();
     createLayout(tui, ui, session);
@@ -362,7 +364,8 @@ export default async function transcript(pi: ExtensionAPI): Promise<void> {
       preferenceWarning = undefined;
     }
     let finish: () => void = () => {};
-    await ctx.ui.custom<void>((tui, _theme, _keys, done) => {
+    await ctx.ui.custom<void>((tui, _theme, keys, done) => {
+      thinkingToggle = keys;
       if (early) host = tui;
       else createLayout(tui, ctx.ui, ctx.sessionManager);
       finish = done;
@@ -377,6 +380,9 @@ export default async function transcript(pi: ExtensionAPI): Promise<void> {
     });
     unsubscribeInput = ctx.ui.onTerminalInput(data => {
       ensureLayout();
+      // Pi owns ctrl+t as `app.thinking.toggle`, and a reserved binding cannot be claimed by an extension, so the
+      // fold toggle rides along on that action instead: run it and leave the key unconsumed for pi's own toggle.
+      if (!settingsOpen && !isKeyRelease(data) && thinkingToggle?.matches(data, "app.thinking.toggle")) layout?.toggleFolded();
       const pane = layout?.searchPane();
       if (pane && !settingsOpen && matchesKey(data, "ctrl+f")) {
         if (isKeyRelease(data) || layout?.openSearch(pane)) return { consume: true };
@@ -482,7 +488,6 @@ export default async function transcript(pi: ExtensionAPI): Promise<void> {
     },
   });
   pi.registerShortcut("ctrl+alt+t", { description: "Toggle split history", handler: async () => toggle() });
-  pi.registerShortcut("ctrl+t", { description: "Expand or collapse folded thinking in combined view", handler: async () => layout?.toggleFolded() });
   pi.registerShortcut("ctrl+alt+s", { description: "Swap stereo-view panels", handler: async () => layout?.swap() });
   for (const key of ["ctrl+alt+up", "ctrl+alt+down"] as const) {
     pi.registerShortcut(key, { description: "Move keyboard scrolling to the other stereo-view panel", handler: async () => {

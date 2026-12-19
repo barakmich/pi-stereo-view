@@ -7,11 +7,12 @@
 - Run `/stereo-view width equal` to give both panes of the columns split the same width; a zoomed panel is restored first. In Rows both panes already span the full width, and combined history shows no split — the command says which it found.
 - Stereo View saves its settings under the `stereoView` key of Pi's `settings.json`, storing only the values that differ from the defaults and keeping the rest of the file. The old `transcript.json` is no longer read, so choices saved there do not carry over.
 - List tool names in `stereoView.conversationTools` to show their cards in the Conversation pane instead of Activity, such as `"ask_user_question"`. The card keeps its own rendering; grouping and compact rows do not apply to it.
-- In combined mode, fold thinking over `stereoView.thinkingFold.foldThreshold` lines into a fixed-height card: a live tail preview of that height while streaming, a label once completed, full text on click or `ctrl+t`, which expands or collapses every folded card. The old `thinking-fold` threshold of 15 and auto behaviors carry over as the defaults.
+- In combined mode, fold thinking over `stereoView.thinkingFold.foldThreshold` lines into a fixed-height card: a live tail preview of that height while streaming, a label once completed, full text on click or `ctrl+t`, which expands or collapses every folded card. The fold toggle rides along on Pi's own `app.thinking.toggle`, so it follows that action's configured key and leaves Pi's thinking visibility untouched. The old `thinking-fold` threshold of 15 and auto behaviors carry over as the defaults.
 
 ### Fixed
 
 - Keep the editor slot — dialogs, questionnaires — in the full-width dock band under the split instead of projecting it into the Activity pane.
+- Expand and collapse folded thinking with `ctrl+t` again. Pi reserves that key for `app.thinking.toggle` and drops a shortcut an extension registers over it, so the fold toggle now follows that action instead of claiming the key.
 
 ## 0.1.30 - 2026-12-04
 
